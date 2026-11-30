@@ -301,8 +301,17 @@ const Debt = sequelize.define("Debt", {
   orderId:        { type: DataTypes.UUID },
 }, { tableName: "debts", underscored: true });
 
+// ── CustomerHistoryHidden ─────────────────────────────────────────────────────
+const CustomerHistoryHidden = sequelize.define("CustomerHistoryHidden", {
+  id:           { type: DataTypes.UUID, defaultValue: DataTypes.UUIDV4, primaryKey: true },
+  customerPhone: { type: DataTypes.STRING(20) },
+  customerName:  { type: DataTypes.STRING(100) },
+  historyKey:    { type: DataTypes.STRING(255), allowNull: false },
+}, { tableName: "customer_history_hidden", underscored: true });
+
 module.exports = {
   sequelize,
+  CustomerHistoryHidden,
   User,
   Customer,
   DeliveryAddress,

@@ -204,6 +204,17 @@ const PORT = process.env.PORT || 3001;
     await sequelize.query(`CREATE INDEX IF NOT EXISTS idx_orders_status ON orders(status);`).catch(() => {});
     await sequelize.query(`CREATE INDEX IF NOT EXISTS idx_orders_payment ON orders(payment_method, is_paid);`).catch(() => {});
     await sequelize.query(`CREATE INDEX IF NOT EXISTS idx_expenses_created_at ON expenses(created_at DESC);`).catch(() => {});
+    // ── Customer history hidden list ──────────────────────────────────────────
+    await sequelize.query(`
+      CREATE TABLE IF NOT EXISTS customer_history_hidden (
+        id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+        customer_phone VARCHAR(20),
+        customer_name VARCHAR(100),
+        history_key VARCHAR(255) NOT NULL,
+        created_at TIMESTAMPTZ DEFAULT NOW(),
+        updated_at TIMESTAMPTZ DEFAULT NOW()
+      );
+    `).catch(() => {});
     // ── Split order & stock tracking ──────────────────────────────────────────
     await sequelize.query(`ALTER TABLE orders ADD COLUMN IF NOT EXISTS stock_deducted BOOLEAN NOT NULL DEFAULT false;`).catch(() => {});
     await sequelize.query(`ALTER TABLE orders ADD COLUMN IF NOT EXISTS parent_order_id UUID;`).catch(() => {});

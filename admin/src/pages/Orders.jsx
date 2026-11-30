@@ -1540,7 +1540,17 @@ ${noteText ? `<div style="margin-top:8px; padding:6px 8px; border:1.5px dashed #
                         <div style={{ display: "flex", gap: 6, flexShrink: 0 }}>
                           <button onClick={() => setHistoryQtyPicker({ h, label, hk, target: "edit" })}
                             style={{ padding: "5px 12px", borderRadius: 7, border: "none", background: NAVY, color: WHITE, fontSize: 12, fontWeight: 700, cursor: "pointer" }}>+ เพิ่ม</button>
-                          <button onClick={() => setEditHiddenHistKeys(prev => new Set([...prev, hk]))}
+                          <button onClick={async () => {
+                            if (!window.confirm(`ลบ "${label}" ออกจากประวัติลูกค้าถาวรหรือไม่?\n(จะไม่แสดงอีกจนกว่าจะมีการสั่งใหม่)`)) return;
+                            try {
+                              await api.delete("/api/v1/orders/customer-history", { data: {
+                                phone: editOrder.customerPhone || undefined,
+                                name: editOrder.customerName || undefined,
+                                historyKey: hk,
+                              }});
+                            } catch {}
+                            setEditHiddenHistKeys(prev => new Set([...prev, hk]));
+                          }}
                             style={{ padding: "5px 8px", borderRadius: 7, border: "1.5px solid #E5E7EB", background: WHITE, color: GRAY, fontSize: 13, fontWeight: 700, cursor: "pointer", lineHeight: 1 }}>×</button>
                         </div>
                       </div>

@@ -3,7 +3,7 @@ const multer = require("multer");
 const path = require("path");
 const { createOrder, getOrderById, listOrders, updateStatus, acceptOrder, createWalkinOrder, updateOrder, splitOrder } = require("../controllers/orderController");
 const { notifyAdminPaymentConfirmed, sendPaymentReceivedToCustomer } = require("../services/lineService");
-const { Order, Brand, Product, Customer } = require("../models");
+const { Order, Brand, Product, Customer, CustomerHistoryHidden } = require("../models");
 const { requireAuth, requireRole } = require("../middleware/auth");
 const ah = require("../middleware/asyncHandler");
 
@@ -139,6 +139,11 @@ router.get("/customer-history", requireAuth, async (req, res) => {
     } else {
       return res.json([]);
     }
+    // Load hidden keys for this customer
+    const hiddenWhere = phone ? { customerPhone: phone } : cleanName ? { customerName: cleanName } : {};
+    const hiddenRows = await CustomerHistoryHidden.findAll({ where: hiddenWhere, attributes: ["historyKey"] });
+    const hiddenKeys = new Set(hiddenRows.map(r => r.historyKey));
+
     const rows = await seq.query(
       `SELECT note, unit_price, brand_id, product_id, qty FROM orders
        WHERE status != 'cancelled' AND (${whereSql})
@@ -195,9 +200,29 @@ router.get("/customer-history", requireAuth, async (req, res) => {
       }
     }
 
-    // Sort by frequency desc, return top 10
-    const result = [...itemMap.values()].sort((a, b) => b.count - a.count).slice(0, 10);
+    // Sort by frequency desc, return top 10 (excluding hidden)
+    const result = [...itemMap.entries()]
+      .filter(([k]) => !hiddenKeys.has(k))
+      .map(([, v]) => v)
+      .sort((a, b) => b.count - a.count)
+      .slice(0, 10);
     res.json(result);
+  } catch (e) { res.status(500).json({ error: e.message }); }
+});
+
+// Hide a customer history item permanently
+router.delete("/customer-history", requireAuth, async (req, res) => {
+  try {
+    const { phone, name, historyKey } = req.body;
+    if (!historyKey) return res.status(400).json({ error: "historyKey required" });
+    const where = {};
+    if (phone) where.customerPhone = phone;
+    else if (name && name !== "ลูกค้าหน้าร้าน") where.customerName = name;
+    else return res.status(400).json({ error: "phone or name required" });
+    // Upsert — avoid duplicates
+    const existing = await CustomerHistoryHidden.findOne({ where: { ...where, historyKey } });
+    if (!existing) await CustomerHistoryHidden.create({ ...where, historyKey });
+    res.json({ ok: true });
   } catch (e) { res.status(500).json({ error: e.message }); }
 });
 
