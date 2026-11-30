@@ -46,7 +46,7 @@ const STATUSES = [
 
 const todayStr = () => new Date().toISOString().slice(0, 10);
 const EMPTY_ORDER = () => ({ customerName: "", customerPhone: "", brandId: "", productId: "", qty: 1, unitPrice: "", paymentMethod: "cash", deliveryAddress: "", note: "", orderType: "gas", liftingFloors: "", scheduledDate: "", orderDate: todayStr(), equipId: "", equipName: "" });
-const LIFTING_RATE = (weightKg) => { const w = Number(weightKg); return w <= 4 ? 5 : w >= 15 ? 10 : 0; };
+const LIFTING_RATE = (weightKg) => { const w = Number(weightKg); if (w <= 4) return 5; if ([7, 8, 11.5, 13.5, 15].includes(w) || w >= 15) return 10; return 0; };
 
 // ── Leaflet singleton loader ────────────────────────────────────────────────
 let _leafletLoaded = false;
@@ -2178,7 +2178,7 @@ ${noteText ? `<div style="margin-top:8px; padding:6px 8px; border:1.5px dashed #
                         {rate} บาท/ชั้น{floors > 0 ? ` = ฿${liftFee.toLocaleString()}` : ""}
                       </span>
                     ) : (
-                      <span style={{ fontSize: 12, color: GRAY }}>4kg=5฿/ชั้น · 15kg=10฿/ชั้น</span>
+                      <span style={{ fontSize: 12, color: GRAY }}>4kg=5฿/ชั้น · 7,8,11.5,13.5,15kg=10฿/ชั้น</span>
                     )}
                   </div>
                 </div>
