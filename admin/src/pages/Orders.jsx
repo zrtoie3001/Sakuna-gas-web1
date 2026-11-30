@@ -1779,13 +1779,23 @@ ${noteText ? `<div style="margin-top:8px; padding:6px 8px; border:1.5px dashed #
               <div style={{ background: "#F8FAFC", border: "2px solid #E5E7EB", borderRadius: 12, padding: 12, marginBottom: 14 }}>
                 <div style={{ fontSize: 12, fontWeight: 800, color: NAVY, marginBottom: 8 }}>🛒 ตะกร้าสินค้า</div>
                 {walkinCart.map((it, idx) => (
-                  <div key={idx} style={{ display: "flex", alignItems: "center", justifyContent: "space-between", padding: "6px 0", borderBottom: idx < walkinCart.length - 1 ? "1px solid #E5E7EB" : "none" }}>
+                  <div key={idx} onClick={() => {
+                    // โหลดรายการกลับมาแก้ไข แล้วลบออกจากตะกร้า
+                    if (it.type === "equipment") {
+                      setWalkinType("equipment");
+                      setWalkinForm(f => ({ ...f, equipId: it.equipId, qty: it.qty, price: String(it.price) }));
+                    } else {
+                      setWalkinType(it.type || "gas");
+                      setWalkinForm(f => ({ ...f, gasBrand: it.brandName || "", gasWeight: String(it.weightKg || ""), stockId: it.stockId || "", qty: it.qty, price: String(it.price) }));
+                    }
+                    setWalkinCart(c => c.filter((_, i) => i !== idx));
+                  }} style={{ display: "flex", alignItems: "center", justifyContent: "space-between", padding: "6px 0", borderBottom: idx < walkinCart.length - 1 ? "1px solid #E5E7EB" : "none", cursor: "pointer" }}>
                     <div style={{ flex: 1 }}>
-                      <div style={{ fontSize: 13, fontWeight: 700, color: "#1F2937" }}>{it.label}</div>
+                      <div style={{ fontSize: 13, fontWeight: 700, color: "#1F2937" }}>{it.label} <span style={{ fontSize: 10, color: ORANGE, fontWeight: 600 }}>แตะเพื่อแก้ไข</span></div>
                       <div style={{ fontSize: 12, color: GRAY }}>x{it.qty} × ฿{Number(it.price).toLocaleString()} = <strong>฿{(it.qty * it.price).toLocaleString()}</strong></div>
                     </div>
-                    <button onClick={() => setWalkinCart(c => c.filter((_, i) => i !== idx))}
-                      style={{ background: "none", border: "none", color: "#EF4444", fontSize: 18, cursor: "pointer", padding: "0 4px", lineHeight: 1 }}>✕</button>
+                    <button onClick={e => { e.stopPropagation(); setWalkinCart(c => c.filter((_, i) => i !== idx)); }}
+                      style={{ background: "#FEF2F2", border: "none", color: "#EF4444", fontSize: 14, cursor: "pointer", padding: "4px 8px", borderRadius: 6, lineHeight: 1 }}>✕</button>
                   </div>
                 ))}
                 <div style={{ display: "flex", justifyContent: "space-between", marginTop: 10, paddingTop: 8, borderTop: "2px solid #D1D5DB" }}>
