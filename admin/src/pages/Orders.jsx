@@ -1521,13 +1521,25 @@ ${noteText ? `<div style="margin-top:8px; padding:6px 8px; border:1.5px dashed #
                 </div>
                 {editNewItem.type === "equipment" ? (
                   <div style={{ marginBottom: 10 }}>
-                    <select value={editNewItem.equipId || ""} onChange={e => {
-                      const eq = equipList.find(x => x.id === e.target.value);
-                      setEditNewItem(x => ({ ...x, equipId: e.target.value, name: eq?.name || "", price: eq?.price || "" }));
-                    }} style={{ width: "100%", padding: "9px 12px", borderRadius: 8, border: "2px solid #BAE6FD", fontSize: 14, boxSizing: "border-box" }}>
-                      <option value="">-- เลือกอุปกรณ์ --</option>
-                      {equipList.map(eq => <option key={eq.id} value={eq.id}>{eq.name} (มี {eq.qty} ชิ้น · ฿{Number(eq.price).toLocaleString()})</option>)}
-                    </select>
+                    {(() => {
+                      const eqGroups = [
+                        { label: "🔧 อะไหล่/อุปกรณ์", items: equipList.filter(x => x.category !== "stove") },
+                        { label: "🍳 ประเภทเตา", items: equipList.filter(x => x.category === "stove") },
+                      ].filter(g => g.items.length > 0);
+                      return (
+                        <select value={editNewItem.equipId || ""} onChange={e => {
+                          const eq = equipList.find(x => x.id === e.target.value);
+                          setEditNewItem(x => ({ ...x, equipId: e.target.value, name: eq?.name || "", price: eq?.price || "" }));
+                        }} style={{ width: "100%", padding: "9px 12px", borderRadius: 8, border: "2px solid #BAE6FD", fontSize: 14, boxSizing: "border-box" }}>
+                          <option value="">-- เลือกอุปกรณ์ --</option>
+                          {eqGroups.map(g => (
+                            <optgroup key={g.label} label={g.label}>
+                              {g.items.map(eq => <option key={eq.id} value={eq.id}>{eq.name} (มี {eq.qty} ชิ้น) · ฿{Number(eq.price).toLocaleString()}</option>)}
+                            </optgroup>
+                          ))}
+                        </select>
+                      );
+                    })()}
                   </div>
                 ) : (
                   <div style={{ display: "flex", gap: 8, marginBottom: 10 }}>
