@@ -429,8 +429,10 @@ export default function Orders() {
   const [custHistory, setCustHistory] = useState([]);
   const [historyKey, setHistoryKey] = useState(""); // phone|name used to fetch history
   const [hiddenHistKeys, setHiddenHistKeys] = useState(new Set()); // keys hidden by user for current customer
-  const [historyQtyPicker, setHistoryQtyPicker] = useState(null); // { h, label } for qty picker popup
+  const [historyQtyPicker, setHistoryQtyPicker] = useState(null); // { h, label, target: "create"|"edit" }
   const cartRef = useRef(null);
+  const [editHistory, setEditHistory]           = useState([]);
+  const [editHiddenHistKeys, setEditHiddenHistKeys] = useState(new Set());
   const [editOrder, setEditOrder]     = useState(null);   // order being edited
   const [editForm,  setEditForm]      = useState({});
   const [editItems, setEditItems]     = useState(null);   // null = single-item mode, array = multi-item (walkin mixed)
@@ -987,6 +989,16 @@ ${noteText ? `<div style="margin-top:8px; padding:6px 8px; border:1.5px dashed #
       _walkinData:     walkinData,
       _walkinPrefix:   noteRaw.startsWith("__phone_walkin:") ? "__phone_walkin:" : "__walkin:",
     });
+    // Load customer order history for edit modal
+    setEditHistory([]);
+    setEditHiddenHistKeys(new Set());
+    const hparam = order.customerPhone || order.customerName;
+    if (hparam) {
+      const p = new URLSearchParams();
+      if (order.customerPhone) p.set("phone", order.customerPhone);
+      else p.set("name", order.customerName);
+      api.get(`/api/v1/orders/customer-history?${p}`).then(r => setEditHistory(r.data || [])).catch(() => {});
+    }
   }
 
   async function saveEdit() {
@@ -1504,6 +1516,37 @@ ${noteText ? `<div style="margin-top:8px; padding:6px 8px; border:1.5px dashed #
                     </div>
                   );
                 })}
+              </div>
+            )}
+
+            {/* ── Customer history ── */}
+            {editHistory.filter(h => !editHiddenHistKeys.has(`${h.type}|${h.brandName}|${h.weightKg}|${Math.round(h.unitPrice)}`)).length > 0 && (
+              <div style={{ marginBottom: 12, background: "#F0F9FF", borderRadius: 10, padding: "10px 12px" }}>
+                <div style={{ fontSize: 11, fontWeight: 700, color: "#0369A1", marginBottom: 8 }}>⏱ ประวัติการสั่งซื้อ — กดเพื่อเพิ่มลงตะกร้า</div>
+                <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
+                  {editHistory.filter(h => {
+                    const hk = `${h.type}|${h.brandName}|${h.weightKg}|${Math.round(h.unitPrice)}`;
+                    return !editHiddenHistKeys.has(hk);
+                  }).map((h, i) => {
+                    const hk = `${h.type}|${h.brandName}|${h.weightKg}|${Math.round(h.unitPrice)}`;
+                    const label = h.type === "new_tank" ? `🆕 ถังใหม่ ${h.brandName} ${h.weightKg}กก.` : `⛽ ${h.brandName} ${h.weightKg ? h.weightKg + "กก." : ""}`;
+                    return (
+                      <div key={i} style={{ display: "flex", alignItems: "center", justifyContent: "space-between", background: WHITE, borderRadius: 8, padding: "8px 10px", border: "1.5px solid #BAE6FD" }}>
+                        <div>
+                          <span style={{ fontSize: 13, fontWeight: 700, color: NAVY }}>{label}</span>
+                          <span style={{ fontSize: 12, color: ORANGE, fontWeight: 700, marginLeft: 8 }}>฿{Number(h.unitPrice).toLocaleString()}</span>
+                          {h.count > 1 && <span style={{ fontSize: 11, color: GRAY, marginLeft: 6 }}>({h.count} ครั้ง)</span>}
+                        </div>
+                        <div style={{ display: "flex", gap: 6, flexShrink: 0 }}>
+                          <button onClick={() => setHistoryQtyPicker({ h, label, hk, target: "edit" })}
+                            style={{ padding: "5px 12px", borderRadius: 7, border: "none", background: NAVY, color: WHITE, fontSize: 12, fontWeight: 700, cursor: "pointer" }}>+ เพิ่ม</button>
+                          <button onClick={() => setEditHiddenHistKeys(prev => new Set([...prev, hk]))}
+                            style={{ padding: "5px 8px", borderRadius: 7, border: "1.5px solid #E5E7EB", background: WHITE, color: GRAY, fontSize: 13, fontWeight: 700, cursor: "pointer", lineHeight: 1 }}>×</button>
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
               </div>
             )}
 
@@ -2276,15 +2319,16 @@ ${noteText ? `<div style="margin-top:8px; padding:6px 8px; border:1.5px dashed #
                 <button onClick={() => {
                   const qty = Math.max(1, parseInt(document.getElementById("hist-qty-input")?.value) || 1);
                   const stock = gasStocks.find(s => s.brandName === h.brandName && Number(s.weightKg) === Number(h.weightKg));
-                  if (h.type === "new_tank") {
-                    setCreateCart(c => [...c, { type: "new_tank", stockId: stock?.id, brandName: h.brandName, weightKg: h.weightKg, label, qty, price: h.unitPrice, equipId: null, name: label }]);
+                  const newItem = h.type === "new_tank"
+                    ? { type: "new_tank", stockId: stock?.id, brandName: h.brandName, weightKg: h.weightKg, label, qty, price: h.unitPrice, equipId: null, name: label }
+                    : { type: "gas", brandId: brands.find(b => b.name === h.brandName)?.id, productId: products.find(p => Number(p.kg) === Number(h.weightKg))?.id, brandName: h.brandName, weightKg: h.weightKg, label, qty, price: h.unitPrice, equipId: null, name: label };
+                  if (historyQtyPicker.target === "edit") {
+                    setEditItems(c => [...(c || []), newItem]);
                   } else {
-                    const brand = brands.find(b => b.name === h.brandName);
-                    const prod = products.find(p => Number(p.kg) === Number(h.weightKg));
-                    setCreateCart(c => [...c, { type: "gas", brandId: brand?.id, productId: prod?.id, brandName: h.brandName, weightKg: h.weightKg, label, qty, price: h.unitPrice, equipId: null, name: label }]);
+                    setCreateCart(c => [...c, newItem]);
+                    setTimeout(() => cartRef.current?.scrollIntoView({ behavior: "smooth", block: "start" }), 100);
                   }
                   setHistoryQtyPicker(null);
-                  setTimeout(() => cartRef.current?.scrollIntoView({ behavior: "smooth", block: "start" }), 100);
                 }} style={{ flex: 2, padding: 12, borderRadius: 10, border: "none", background: NAVY, color: WHITE, fontWeight: 800, fontSize: 14, cursor: "pointer" }}>✅ เพิ่มลงตะกร้า</button>
               </div>
             </div>
