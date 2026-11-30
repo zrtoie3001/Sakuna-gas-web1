@@ -45,7 +45,7 @@ const STATUSES = [
 ];
 
 const todayStr = () => new Date().toISOString().slice(0, 10);
-const EMPTY_ORDER = () => ({ customerName: "", customerPhone: "", brandId: "", productId: "", qty: 1, unitPrice: "", paymentMethod: "cash", deliveryAddress: "", note: "", orderType: "gas", liftingFloors: "", scheduledDate: "", orderDate: todayStr() });
+const EMPTY_ORDER = () => ({ customerName: "", customerPhone: "", brandId: "", productId: "", qty: 1, unitPrice: "", paymentMethod: "cash", deliveryAddress: "", note: "", orderType: "gas", liftingFloors: "", scheduledDate: "", orderDate: todayStr(), equipId: "", equipName: "" });
 const LIFTING_RATE = (weightKg) => { const w = Number(weightKg); return w <= 4 ? 5 : w >= 15 ? 10 : 0; };
 
 // ── Leaflet singleton loader ────────────────────────────────────────────────
@@ -538,19 +538,20 @@ export default function Orders() {
       setCreateForm(f => ({ ...f, ntBrand: "", ntWeight: "", newTankStockId: "", newTankPrice: "", qty: 1, liftingFloors: "" }));
     } else if (createForm.orderType === "equipment") {
       const eq = equipList.find(e => e.id === createForm.equipId);
-      if (!eq) return alert("กรุณาเลือกอะไหล่");
+      const equipName = createForm.equipName?.trim() || eq?.name;
+      if (!equipName) return alert("กรุณาระบุชื่ออะไหล่");
       if (!createForm.unitPrice) return alert("กรุณาใส่ราคา");
       const q = Number(createForm.qty || 1);
-      if (q > eq.qty) return alert(`สต็อก ${eq.name} มีแค่ ${eq.qty} ชิ้น`);
+      if (eq && q > eq.qty) return alert(`สต็อก ${eq.name} มีแค่ ${eq.qty} ชิ้น`);
       setCreateCart(c => [...c, {
         type: "equipment",
-        equipId: eq.id,
-        name: eq.name,
+        equipId: eq?.id || null,
+        name: equipName,
         qty: q,
         price: Number(createForm.unitPrice),
-        label: eq.name,
+        label: equipName,
       }]);
-      setCreateForm(f => ({ ...f, equipId: "", unitPrice: "", qty: 1 }));
+      setCreateForm(f => ({ ...f, equipId: "", equipName: "", unitPrice: "", qty: 1 }));
     } else {
       const hasWeight = createForm.productId || createForm._weightKg;
       if (!createForm.brandId || !hasWeight) return alert("กรุณาเลือกยี่ห้อและน้ำหนัก");
@@ -2020,7 +2021,7 @@ ${noteText ? `<div style="margin-top:8px; padding:6px 8px; border:1.5px dashed #
               );
             })()}
 
-            {createForm.orderType === "gas" ? (
+            {createForm.orderType !== "equipment" && createForm.orderType === "gas" ? (
               <>
                 <div style={{ display: "flex", gap: 12, marginBottom: 12 }}>
                   <div style={{ flex: 1 }}>
@@ -2078,7 +2079,7 @@ ${noteText ? `<div style="margin-top:8px; padding:6px 8px; border:1.5px dashed #
                   </div>
                 )}
               </>
-            ) : (() => {
+            ) : createForm.orderType !== "equipment" ? (() => {
               const ntBrands = [...new Set([...brands.map(b => b.name), ...gasStocks.map(s => s.brandName)])].sort();
               const ntWeights = [...new Set([...ALL_WEIGHTS, ...gasStocks.filter(s => !createForm.ntBrand || s.brandName === createForm.ntBrand || (SHARED_BRANDS.includes(createForm.ntBrand) && SHARED_BRANDS.includes(s.brandName))).map(s => Number(s.weightKg))])].sort((a,b)=>a-b);
               const ntStock = findStockByBrand(gasStocks, createForm.ntBrand, createForm.ntWeight);
@@ -2118,25 +2119,26 @@ ${noteText ? `<div style="margin-top:8px; padding:6px 8px; border:1.5px dashed #
                   </div>
                 </>
               );
-            })()}
+            })() : null}
 
             {createForm.orderType === "equipment" && (
               <div style={{ marginBottom: 12 }}>
                 <div style={{ fontSize: 11, fontWeight: 700, color: GRAY, marginBottom: 4 }}>อะไหล่ *</div>
-                <select value={createForm.equipId || ""} onChange={e => {
-                  const eq = equipList.find(x => x.id === e.target.value);
-                  setCreateForm(f => ({ ...f, equipId: e.target.value, unitPrice: eq?.price ? String(eq.price) : f.unitPrice }));
-                }} style={{ width: "100%", padding: "9px 12px", borderRadius: 8, border: "2px solid #E5E7EB", fontSize: 14, boxSizing: "border-box" }}>
-                  <option value="">-- เลือกอะไหล่ --</option>
-                  {equipList.map(eq => <option key={eq.id} value={eq.id}>{eq.name} (มี {eq.qty} ชิ้น)</option>)}
-                </select>
-                {createForm.equipId && (
-                  <div style={{ marginTop: 8 }}>
-                    <div style={{ fontSize: 11, fontWeight: 700, color: GRAY, marginBottom: 4 }}>ราคา (บาท) *</div>
-                    <input type="number" value={createForm.unitPrice || ""} onChange={e => setCreateForm(f => ({ ...f, unitPrice: e.target.value }))}
-                      style={{ width: "100%", padding: "9px 12px", borderRadius: 8, border: "2px solid #E5E7EB", fontSize: 14, boxSizing: "border-box" }} />
-                  </div>
-                )}
+                <input list="equip-list-create" value={createForm.equipName || ""} placeholder="พิมพ์หรือเลือกอะไหล่"
+                  onChange={e => {
+                    const val = e.target.value;
+                    const eq = equipList.find(x => x.name === val);
+                    setCreateForm(f => ({ ...f, equipName: val, equipId: eq?.id || "", unitPrice: eq?.price ? String(eq.price) : f.unitPrice }));
+                  }}
+                  style={{ width: "100%", padding: "9px 12px", borderRadius: 8, border: "2px solid #E5E7EB", fontSize: 14, boxSizing: "border-box" }} />
+                <datalist id="equip-list-create">
+                  {equipList.map(eq => <option key={eq.id} value={eq.name}>{eq.name} (มี {eq.qty} ชิ้น)</option>)}
+                </datalist>
+                <div style={{ marginTop: 8 }}>
+                  <div style={{ fontSize: 11, fontWeight: 700, color: GRAY, marginBottom: 4 }}>ราคา (บาท) *</div>
+                  <input type="number" value={createForm.unitPrice || ""} onChange={e => setCreateForm(f => ({ ...f, unitPrice: e.target.value }))}
+                    style={{ width: "100%", padding: "9px 12px", borderRadius: 8, border: "2px solid #E5E7EB", fontSize: 14, boxSizing: "border-box" }} />
+                </div>
               </div>
             )}
 
