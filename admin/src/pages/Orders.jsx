@@ -366,16 +366,16 @@ function CustomerAutocomplete({ value, onChange, onSelect, placeholder, type = "
 
 // Searchable equipment combobox — type to filter, click to select
 function EquipSearchSelect({ equipList, value, onChange, placeholder = "-- เลือกอุปกรณ์ --", style = {} }) {
-  const [query, setQuery] = React.useState("");
-  const [open, setOpen] = React.useState(false);
-  const ref = React.useRef(null);
+  const [query, setQuery] = useState("");
+  const [open, setOpen] = useState(false);
+  const ref = useRef(null);
   const selected = equipList.find(e => e.id === value);
 
-  React.useEffect(() => {
+  useEffect(() => {
     if (selected) setQuery("");
   }, [value]);
 
-  React.useEffect(() => {
+  useEffect(() => {
     const handler = e => { if (ref.current && !ref.current.contains(e.target)) setOpen(false); };
     document.addEventListener("mousedown", handler);
     return () => document.removeEventListener("mousedown", handler);
