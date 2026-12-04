@@ -1378,11 +1378,11 @@ ${noteText ? `<div style="margin-top:8px; padding:6px 8px; border:1.5px dashed #
             <select value={selected.driverId || ""} onChange={async e => {
               const driverId = e.target.value || null;
               await api.put(`/api/v1/orders/${selected.id}/driver`, { driverId });
-              const shouldAutoProgress = driverId && !["in_transit", "delivered"].includes(selected.status);
+              const shouldAutoProgress = driverId && !["out_for_delivery", "delivered"].includes(selected.status);
               if (shouldAutoProgress) {
-                await api.put(`/api/v1/orders/${selected.id}/status`, { status: "in_transit" });
+                await api.put(`/api/v1/orders/${selected.id}/status`, { status: "out_for_delivery" });
               }
-              setSelected(s => ({ ...s, driverId, driver: drivers.find(d => d.id === driverId) || null, ...(shouldAutoProgress ? { status: "in_transit" } : {}) }));
+              setSelected(s => ({ ...s, driverId, driver: drivers.find(d => d.id === driverId) || null, ...(shouldAutoProgress ? { status: "out_for_delivery" } : {}) }));
               fetch();
             }} style={{ flex: 1, padding: "4px 8px", borderRadius: 6, border: "1.5px solid #E5E7EB", fontSize: 13, color: NAVY }}>
               <option value="">-- ยังไม่มีคนรับงาน --</option>
