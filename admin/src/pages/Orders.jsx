@@ -45,6 +45,16 @@ const STATUSES = [
 ];
 
 const todayStr = () => new Date().toISOString().slice(0, 10);
+// Cross-platform select style — appearance:none prevents Windows OS popup
+// that closes on React re-renders; custom arrow via backgroundImage
+const SEL = (extra = {}) => ({
+  width: "100%", padding: "9px 12px", paddingRight: 32, borderRadius: 8,
+  border: "2px solid #E5E7EB", fontSize: 14, boxSizing: "border-box",
+  WebkitAppearance: "none", appearance: "none",
+  backgroundImage: "url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12'%3E%3Cpath fill='%236B7280' d='M6 8L1 3h10z'/%3E%3C/svg%3E\")",
+  backgroundRepeat: "no-repeat", backgroundPosition: "right 10px center",
+  ...extra,
+});
 const EMPTY_ORDER = () => ({ customerName: "", customerPhone: "", brandId: "", productId: "", qty: 1, unitPrice: "", paymentMethod: "cash", deliveryAddress: "", note: "", orderType: "gas", liftingFloors: "", scheduledDate: "", orderDate: todayStr(), equipId: "", equipName: "" });
 const LIFTING_RATE = (weightKg) => { const w = Number(weightKg); if (w <= 4) return 5; if ([7, 8, 11.5, 13.5, 15].includes(w) || w >= 15) return 10; return 0; };
 
@@ -1670,7 +1680,7 @@ ${noteText ? `<div style="margin-top:8px; padding:6px 8px; border:1.5px dashed #
                       const w = editNewItem.weightKg;
                       const autoPrice = w ? (DEFAULT_PRICE[Number(w)] || "") : "";
                       setEditNewItem(x => ({ ...x, brandName: bn, ...(autoPrice ? { price: autoPrice } : {}) }));
-                    }} style={{ flex: 1, padding: "9px 10px", borderRadius: 8, border: "2px solid #BAE6FD", fontSize: 14, boxSizing: "border-box" }}>
+                    }} style={SEL({ flex: 1, border: "2px solid #BAE6FD" })}>
                       <option value="">-- ยี่ห้อ --</option>
                       {[...new Set([...brands.map(b => b.name), ...gasStocks.map(s => s.brandName)])].sort().map(b => <option key={b} value={b}>{b}</option>)}
                     </select>
@@ -1678,7 +1688,7 @@ ${noteText ? `<div style="margin-top:8px; padding:6px 8px; border:1.5px dashed #
                       const w = e.target.value;
                       const autoPrice = DEFAULT_PRICE[Number(w)] || "";
                       setEditNewItem(x => ({ ...x, weightKg: w, ...(autoPrice ? { price: autoPrice } : {}) }));
-                    }} style={{ flex: 1, padding: "9px 10px", borderRadius: 8, border: "2px solid #BAE6FD", fontSize: 14, boxSizing: "border-box" }}>
+                    }} style={SEL({ flex: 1, border: "2px solid #BAE6FD" })}>
                       <option value="">-- กก. --</option>
                       {[...new Set([...ALL_WEIGHTS, ...gasStocks.map(s => Number(s.weightKg))])].sort((a,b)=>a-b).map(w => <option key={w} value={w}>{w} กก.</option>)}
                     </select>
@@ -1833,7 +1843,7 @@ ${noteText ? `<div style="margin-top:8px; padding:6px 8px; border:1.5px dashed #
                     <div style={{ flex: 1 }}>
                       <div style={{ fontSize: 11, fontWeight: 700, color: GRAY, marginBottom: 4 }}>ยี่ห้อ *</div>
                       <select value={walkinForm.gasBrand || ""} onChange={e => setWalkinForm(f => ({ ...f, gasBrand: e.target.value, gasWeight: "", stockId: "" }))}
-                        style={{ width: "100%", padding: "9px 12px", borderRadius: 8, border: "2px solid #E5E7EB", fontSize: 14, boxSizing: "border-box" }}>
+                        style={SEL()}>
                         <option value="">-- เลือกยี่ห้อ --</option>
                         {allBrandNames.map(b => <option key={b} value={b}>{b}</option>)}
                       </select>
@@ -1844,7 +1854,7 @@ ${noteText ? `<div style="margin-top:8px; padding:6px 8px; border:1.5px dashed #
                         const w = e.target.value;
                         const s = findStockByBrand(gasStocks, walkinForm.gasBrand, w);
                         setWalkinForm(f => ({ ...f, gasWeight: w, stockId: s?.id || "" }));
-                      }} style={{ width: "100%", padding: "9px 12px", borderRadius: 8, border: "2px solid #E5E7EB", fontSize: 14, boxSizing: "border-box" }}>
+                      }} style={SEL()}>
                         <option value="">-- เลือกขนาด --</option>
                         {weights.map(w => <option key={w} value={w}>{w} กก.</option>)}
                       </select>
@@ -2154,7 +2164,7 @@ ${noteText ? `<div style="margin-top:8px; padding:6px 8px; border:1.5px dashed #
                   <div style={{ flex: 1 }}>
                     <div style={{ fontSize: 11, fontWeight: 700, color: GRAY, marginBottom: 4 }}>ยี่ห้อ *</div>
                     <select value={createForm.brandId} onChange={e => setCreateForm(f => ({ ...f, brandId: e.target.value, productId: "", unitPrice: "" }))}
-                      style={{ width: "100%", padding: "9px 12px", borderRadius: 8, border: "2px solid #E5E7EB", fontSize: 14, boxSizing: "border-box" }}>
+                      style={SEL()}>
                       <option value="">-- เลือก --</option>
                       {brands.map(b => <option key={b.id} value={b.id}>{b.name}</option>)}
                     </select>
@@ -2186,7 +2196,7 @@ ${noteText ? `<div style="margin-top:8px; padding:6px 8px; border:1.5px dashed #
                               setCreateForm(f => ({ ...f, productId: "", _weightKg: String(kg), unitPrice: getPrice(kg, null) }));
                             }
                           }
-                        }} style={{ width: "100%", padding: "9px 12px", borderRadius: 8, border: "2px solid #E5E7EB", fontSize: 14, boxSizing: "border-box" }}>
+                        }} style={SEL()}>
                           <option value="">-- เลือก --</option>
                           {allKgs.map(kg => {
                             const prod = products.find(p => (p.brandId || p.brand_id) === createForm.brandId && Number(p.kg) === kg);
