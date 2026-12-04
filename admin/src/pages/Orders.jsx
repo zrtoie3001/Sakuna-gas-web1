@@ -379,14 +379,20 @@ function EquipSearchSelect({ equipList, value, onChange, placeholder = "-- เ�
   const [query, setQuery] = useState("");
   const [open, setOpen] = useState(false);
   const ref = useRef(null);
+  const openRef = useRef(false); // ref-based flag so document handler never calls setState when closed
   const selected = equipList.find(e => e.id === value);
+
+  useEffect(() => { openRef.current = open; }, [open]);
 
   useEffect(() => {
     if (selected) setQuery("");
   }, [value]);
 
   useEffect(() => {
-    const handler = e => { if (ref.current && !ref.current.contains(e.target)) setOpen(false); };
+    // Only call setOpen when actually open — avoids React setState processing on every click
+    const handler = e => {
+      if (openRef.current && ref.current && !ref.current.contains(e.target)) setOpen(false);
+    };
     document.addEventListener("mousedown", handler);
     return () => document.removeEventListener("mousedown", handler);
   }, []);
