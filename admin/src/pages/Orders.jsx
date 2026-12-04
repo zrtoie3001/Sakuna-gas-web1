@@ -1415,14 +1415,16 @@ ${noteText ? `<div style="margin-top:8px; padding:6px 8px; border:1.5px dashed #
                 const data = JSON.parse(n.replace(/^__(?:phone_)?walkin:/, "").split("\n")[0]);
                 walkinItems = data.items || (data.type !== "mixed" ? [data] : null);
               } catch {}
-              const userNote = n.split("\n").slice(1).filter(l => !l.startsWith("__change_given")).join("\n").trim();
+              const extrasInNote = (() => { try { const m = n.match(/__extras:(\[.*\])$/); return m ? JSON.parse(m[1]) : []; } catch { return []; } })();
+              const userNote = n.split("\n").slice(1).filter(l => !l.startsWith("__change_given") && !l.startsWith("__extras:")).join("\n").trim();
+              const allItems = [...(walkinItems || []), ...extrasInNote.map(e => ({ ...e, type: "equipment" }))];
               return (
                 <>
-                  {walkinItems && (
+                  {allItems.length > 0 && (
                     <div style={{ marginTop: 10, background: "#F0FDF4", borderRadius: 8, padding: 10, fontSize: 12 }}>
                       <div style={{ fontWeight: 700, color: "#166534", marginBottom: 6 }}>🛒 รายการสินค้า</div>
-                      {walkinItems.map((it, i) => (
-                        <div key={i} style={{ color: "#1F2937", padding: "3px 0", borderBottom: i < walkinItems.length-1 ? "1px solid #D1FAE5" : "none" }}>
+                      {allItems.map((it, i) => (
+                        <div key={i} style={{ color: "#1F2937", padding: "3px 0", borderBottom: i < allItems.length-1 ? "1px solid #D1FAE5" : "none" }}>
                           {it.label || it.name || `${it.brandName || ""} ${it.weightKg ? it.weightKg+"กก." : ""}`.trim()}
                           {" · "}{it.qty} {it.type === "equipment" ? "ชิ้น" : "ถัง"}
                           {it.price ? ` · ฿${Number(it.price).toLocaleString()}` : ""}
