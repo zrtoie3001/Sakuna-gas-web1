@@ -364,6 +364,79 @@ function CustomerAutocomplete({ value, onChange, onSelect, placeholder, type = "
   );
 }
 
+// Searchable equipment combobox — type to filter, click to select
+function EquipSearchSelect({ equipList, value, onChange, placeholder = "-- เลือกอุปกรณ์ --", style = {} }) {
+  const [query, setQuery] = React.useState("");
+  const [open, setOpen] = React.useState(false);
+  const ref = React.useRef(null);
+  const selected = equipList.find(e => e.id === value);
+
+  React.useEffect(() => {
+    if (selected) setQuery("");
+  }, [value]);
+
+  React.useEffect(() => {
+    const handler = e => { if (ref.current && !ref.current.contains(e.target)) setOpen(false); };
+    document.addEventListener("mousedown", handler);
+    return () => document.removeEventListener("mousedown", handler);
+  }, []);
+
+  const groups = [
+    { label: "🔧 อะไหล่/อุปกรณ์", items: equipList.filter(x => x.category !== "stove") },
+    { label: "🍳 ประเภทเตา", items: equipList.filter(x => x.category === "stove") },
+  ].map(g => ({ ...g, items: g.items.filter(e => !query || e.name.toLowerCase().includes(query.toLowerCase())) }))
+   .filter(g => g.items.length > 0);
+
+  const displayText = selected ? `${selected.name} · ฿${Number(selected.price).toLocaleString()}` : "";
+
+  return (
+    <div ref={ref} style={{ position: "relative", ...style }}>
+      <div style={{ display: "flex", alignItems: "center", border: `2px solid ${open ? "#3B82F6" : "#BAE6FD"}`, borderRadius: 8, background: "#fff", cursor: "text" }}
+        onClick={() => { setOpen(true); }}>
+        {!open && selected ? (
+          <div style={{ flex: 1, padding: "9px 12px", fontSize: 14, color: "#1A2B6B" }}>{displayText}</div>
+        ) : (
+          <input
+            autoFocus={open}
+            value={query}
+            onChange={e => { setQuery(e.target.value); setOpen(true); }}
+            onFocus={() => setOpen(true)}
+            placeholder={selected ? displayText : placeholder}
+            style={{ flex: 1, padding: "9px 12px", fontSize: 14, border: "none", outline: "none", background: "transparent", color: "#1A2B6B" }}
+          />
+        )}
+        <span style={{ padding: "0 10px", color: "#9CA3AF", fontSize: 12 }}>▾</span>
+      </div>
+      {open && (
+        <div style={{ position: "absolute", top: "100%", left: 0, right: 0, zIndex: 999, background: "#fff", border: "2px solid #BAE6FD", borderRadius: 8, boxShadow: "0 4px 16px rgba(0,0,0,0.12)", maxHeight: 260, overflowY: "auto", marginTop: 2 }}>
+          {!selected && (
+            <div onClick={() => { onChange(null, null); setQuery(""); setOpen(false); }}
+              style={{ padding: "9px 14px", fontSize: 13, color: "#9CA3AF", cursor: "pointer", borderBottom: "1px solid #F3F4F6" }}>
+              {placeholder}
+            </div>
+          )}
+          {groups.length === 0 && <div style={{ padding: "10px 14px", fontSize: 13, color: "#9CA3AF" }}>ไม่พบรายการ</div>}
+          {groups.map(g => (
+            <div key={g.label}>
+              <div style={{ padding: "5px 14px 3px", fontSize: 11, fontWeight: 700, color: "#6B7280", background: "#F9FAFB" }}>{g.label}</div>
+              {g.items.map(eq => (
+                <div key={eq.id}
+                  onClick={() => { onChange(eq.id, eq); setQuery(""); setOpen(false); }}
+                  style={{ padding: "9px 14px", fontSize: 13, cursor: "pointer", color: eq.id === value ? "#1A2B6B" : "#374151", fontWeight: eq.id === value ? 700 : 400, background: eq.id === value ? "#EFF6FF" : "transparent" }}
+                  onMouseEnter={e => e.currentTarget.style.background = "#F0F9FF"}
+                  onMouseLeave={e => e.currentTarget.style.background = eq.id === value ? "#EFF6FF" : "transparent"}>
+                  {eq.name} <span style={{ color: "#D97706", fontWeight: 700 }}>฿{Number(eq.price).toLocaleString()}</span>
+                  <span style={{ color: "#9CA3AF", fontSize: 11, marginLeft: 6 }}>มี {eq.qty} ชิ้น</span>
+                </div>
+              ))}
+            </div>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}
+
 function ExtraItemPicker({ equipList, onAdd }) {
   const [id, setId] = useState("");
   const [qty, setQty] = useState(1);
@@ -1579,22 +1652,14 @@ ${noteText ? `<div style="margin-top:8px; padding:6px 8px; border:1.5px dashed #
                 {editNewItem.type === "equipment" ? (
                   <div style={{ marginBottom: 10 }}>
                     {(() => {
-                      const eqGroups = [
-                        { label: "🔧 อะไหล่/อุปกรณ์", items: equipList.filter(x => x.category !== "stove") },
-                        { label: "🍳 ประเภทเตา", items: equipList.filter(x => x.category === "stove") },
-                      ].filter(g => g.items.length > 0);
                       return (
-                        <select value={editNewItem.equipId || ""} onChange={e => {
-                          const eq = equipList.find(x => x.id === e.target.value);
-                          setEditNewItem(x => ({ ...x, equipId: e.target.value, name: eq?.name || "", price: eq?.price || "" }));
-                        }} style={{ width: "100%", padding: "9px 12px", borderRadius: 8, border: "2px solid #BAE6FD", fontSize: 14, boxSizing: "border-box" }}>
-                          <option value="">-- เลือกอุปกรณ์ --</option>
-                          {eqGroups.map(g => (
-                            <optgroup key={g.label} label={g.label}>
-                              {g.items.map(eq => <option key={eq.id} value={eq.id}>{eq.name} (มี {eq.qty} ชิ้น) · ฿{Number(eq.price).toLocaleString()}</option>)}
-                            </optgroup>
-                          ))}
-                        </select>
+                        <EquipSearchSelect
+                          equipList={equipList}
+                          value={editNewItem.equipId || ""}
+                          placeholder="-- เลือกอุปกรณ์ --"
+                          onChange={(id, eq) => setEditNewItem(x => ({ ...x, equipId: id || "", name: eq?.name || "", price: eq?.price || "" }))}
+                          style={{ width: "100%", boxSizing: "border-box" }}
+                        />
                       );
                     })()}
                   </div>
@@ -1808,26 +1873,13 @@ ${noteText ? `<div style="margin-top:8px; padding:6px 8px; border:1.5px dashed #
               <>
                 <div style={{ marginBottom: 12 }}>
                   <div style={{ fontSize: 11, fontWeight: 700, color: GRAY, marginBottom: 4 }}>สินค้า *</div>
-                  {(() => {
-                    const parts = equipList.find(x => x.id === walkinForm.equipId);
-                    const groups = [
-                      { label: "🔧 อะไหล่/อุปกรณ์", items: equipList.filter(x => x.category !== "stove") },
-                      { label: "🍳 ประเภทเตา", items: equipList.filter(x => x.category === "stove") },
-                    ].filter(g => g.items.length > 0);
-                    return (
-                      <select value={walkinForm.equipId || ""} onChange={e => {
-                        const item = equipList.find(x => x.id === e.target.value);
-                        setWalkinForm(f => ({ ...f, equipId: e.target.value, price: item?.price || "" }));
-                      }} style={{ width: "100%", padding: "9px 12px", borderRadius: 8, border: "2px solid #E5E7EB", fontSize: 14, boxSizing: "border-box" }}>
-                        <option value="">-- เลือกสินค้า --</option>
-                        {groups.map(g => (
-                          <optgroup key={g.label} label={g.label}>
-                            {g.items.map(e => <option key={e.id} value={e.id}>{e.name} (มี {e.qty} ชิ้น) · ฿{Number(e.price).toLocaleString()}</option>)}
-                          </optgroup>
-                        ))}
-                      </select>
-                    );
-                  })()}
+                  <EquipSearchSelect
+                    equipList={equipList}
+                    value={walkinForm.equipId || ""}
+                    placeholder="-- เลือกสินค้า --"
+                    onChange={(id, item) => setWalkinForm(f => ({ ...f, equipId: id || "", price: item?.price || "" }))}
+                    style={{ width: "100%", boxSizing: "border-box" }}
+                  />
                 </div>
                 <div style={{ display: "flex", gap: 12, marginBottom: 12 }}>
                   <div style={{ flex: 1 }}>
@@ -2199,25 +2251,13 @@ ${noteText ? `<div style="margin-top:8px; padding:6px 8px; border:1.5px dashed #
             {createForm.orderType === "equipment" && (
               <div style={{ marginBottom: 12 }}>
                 <div style={{ fontSize: 11, fontWeight: 700, color: GRAY, marginBottom: 4 }}>อะไหล่ *</div>
-                {(() => {
-                  const eqGroups = [
-                    { label: "🔧 อะไหล่/อุปกรณ์", items: equipList.filter(x => x.category !== "stove") },
-                    { label: "🍳 ประเภทเตา", items: equipList.filter(x => x.category === "stove") },
-                  ].filter(g => g.items.length > 0);
-                  return (
-                    <select value={createForm.equipId || ""} onChange={e => {
-                      const eq = equipList.find(x => x.id === e.target.value);
-                      setCreateForm(f => ({ ...f, equipId: e.target.value, equipName: eq?.name || "", unitPrice: eq?.price ? String(eq.price) : f.unitPrice }));
-                    }} style={{ width: "100%", padding: "9px 12px", borderRadius: 8, border: "2px solid #E5E7EB", fontSize: 14, boxSizing: "border-box" }}>
-                      <option value="">-- เลือกอะไหล่ --</option>
-                      {eqGroups.map(g => (
-                        <optgroup key={g.label} label={g.label}>
-                          {g.items.map(eq => <option key={eq.id} value={eq.id}>{eq.name} (มี {eq.qty} ชิ้น) · ฿{Number(eq.price).toLocaleString()}</option>)}
-                        </optgroup>
-                      ))}
-                    </select>
-                  );
-                })()}
+                <EquipSearchSelect
+                  equipList={equipList}
+                  value={createForm.equipId || ""}
+                  placeholder="-- เลือกอะไหล่ --"
+                  onChange={(id, eq) => setCreateForm(f => ({ ...f, equipId: id || "", equipName: eq?.name || "", unitPrice: eq?.price ? String(eq.price) : f.unitPrice }))}
+                  style={{ width: "100%", boxSizing: "border-box" }}
+                />
                 <div style={{ marginTop: 8 }}>
                   <div style={{ fontSize: 11, fontWeight: 700, color: GRAY, marginBottom: 4 }}>ราคา (บาท) *</div>
                   <input type="number" value={createForm.unitPrice || ""} onChange={e => setCreateForm(f => ({ ...f, unitPrice: e.target.value }))}
