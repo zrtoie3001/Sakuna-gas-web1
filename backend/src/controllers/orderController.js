@@ -725,7 +725,7 @@ async function updateOrder(req, res) {
     if (unitPrice      !== undefined) updates.unitPrice      = Number(unitPrice);
     if (total          !== undefined) updates.total          = Number(total);
     if (req.body.scheduledDate !== undefined) updates.scheduledDate = req.body.scheduledDate || null;
-    else if (qty !== undefined && unitPrice !== undefined) {
+    else if (qty !== undefined && unitPrice !== undefined && total === undefined) {
       updates.subtotal = Number(qty) * Number(unitPrice);
       updates.total    = Number(qty) * Number(unitPrice);
     }
