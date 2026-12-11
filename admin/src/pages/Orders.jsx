@@ -563,6 +563,8 @@ export default function Orders() {
   }, [search]);
 
   useEffect(() => {
+    // ลบ child orders เก่า (จาก split แบบสร้าง sub-orders) ครั้งเดียวตอนโหลด
+    api.delete("/api/v1/orders/cleanup-split-children").catch(() => {});
     fetch();
     const interval = setInterval(fetch, 120000);
     return () => { clearInterval(interval); fetchRef.current?.abort(); };
@@ -1277,7 +1279,11 @@ ${noteText ? `<div style="margin-top:8px; padding:6px 8px; border:1.5px dashed #
                     return `${o.brand?.name || ""} ${o.product?.name || ""}`.trim() || "-";
                   })()} · ฿{Number(o.total).toLocaleString()}</p>
                   {o.deliveryAddress && <p style={{ fontSize: 11, color: "#6B7280", marginTop: 1, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>📍 {o.deliveryAddress}</p>}
-                  {o.driver && <p style={{ fontSize: 11, color: "#059669", fontWeight: 700 }}>🛵 {o.driver.name}</p>}
+                  {(() => {
+                    const splitsInNote = (() => { try { const m = (o.note||"").match(/__splits:(\[.*\])$/); return m ? JSON.parse(m[1]) : null; } catch { return null; } })();
+                    if (splitsInNote) return <p style={{ fontSize: 11, color: "#059669", fontWeight: 700 }}>🛵 {splitsInNote.map(s => `${s.driverName}(${s.qty})`).join(", ")}</p>;
+                    return o.driver ? <p style={{ fontSize: 11, color: "#059669", fontWeight: 700 }}>🛵 {o.driver.name}</p> : null;
+                  })()}
                 </div>
                 <div style={{ fontSize: 11, color: GRAY, textAlign: "right", flexShrink: 0 }}>
                   {(!date || unpaidOnly) && <div>{new Date(o.createdAt).toLocaleDateString("th-TH", { day: "numeric", month: "short", year: "2-digit" })}</div>}
@@ -1498,25 +1504,31 @@ ${noteText ? `<div style="margin-top:8px; padding:6px 8px; border:1.5px dashed #
                 </button>
               ))}
             </div>
-            {selected.status !== "cancelled" && !selected.isSplit && !selected.parentOrderId && (
-              <button onClick={() => {
-                setSplitRows([{ driverId: "", qty: Math.ceil(selected.qty / 2) }, { driverId: "", qty: Math.floor(selected.qty / 2) }]);
-                setSplitModal(selected);
-              }} style={{
-                marginTop: 8, width: "100%", padding: "7px", borderRadius: 8, border: "2px solid #F59E0B",
-                background: "#FFFBEB", color: "#92400E", fontSize: 12, fontWeight: 700, cursor: "pointer",
-              }}>✂️ แยกออเดอร์ให้หลายคนส่ง</button>
-            )}
-            {selected.isSplit && (
-              <div style={{ marginTop: 8, padding: "7px 12px", borderRadius: 8, background: "#EFF6FF", color: "#1D4ED8", fontSize: 12, fontWeight: 700, textAlign: "center" }}>
-                ✂️ ออเดอร์นี้ถูกแยกแล้ว — ดูออเดอร์ย่อยด้านบน
-              </div>
-            )}
-            {selected.parentOrderId && (
-              <div style={{ marginTop: 8, padding: "7px 12px", borderRadius: 8, background: "#F0FDF4", color: "#166534", fontSize: 12, fontWeight: 700, textAlign: "center" }}>
-                📦 ออเดอร์ย่อย — ราคารวมอยู่ที่ออเดอร์แม่
-              </div>
-            )}
+            {(() => {
+              const splitsInNote = (() => { try { const m = (selected.note||"").match(/__splits:(\[.*\])$/); return m ? JSON.parse(m[1]) : null; } catch { return null; } })();
+              return (
+                <>
+                  {splitsInNote && (
+                    <div style={{ marginTop: 8, background: "#F0FDF4", borderRadius: 8, padding: 10, fontSize: 12 }}>
+                      <div style={{ fontWeight: 700, color: "#166534", marginBottom: 6 }}>🛵 แบ่งคนส่ง</div>
+                      {splitsInNote.map((s, i) => (
+                        <div key={i} style={{ color: "#1F2937", padding: "2px 0" }}>{s.driverName} · {s.qty} ถัง</div>
+                      ))}
+                    </div>
+                  )}
+                  {selected.status !== "cancelled" && !selected.parentOrderId && (
+                    <button onClick={() => {
+                      const existing = splitsInNote;
+                      setSplitRows(existing || [{ driverId: "", qty: Math.ceil(selected.qty / 2) }, { driverId: "", qty: Math.floor(selected.qty / 2) }]);
+                      setSplitModal(selected);
+                    }} style={{
+                      marginTop: 8, width: "100%", padding: "7px", borderRadius: 8, border: "2px solid #F59E0B",
+                      background: "#FFFBEB", color: "#92400E", fontSize: 12, fontWeight: 700, cursor: "pointer",
+                    }}>{splitsInNote ? "✏️ แก้ไขการแบ่งคนส่ง" : "🛵 แบ่งคนส่งหลายคน"}</button>
+                  )}
+                </>
+              );
+            })()}
             {selected.status !== "cancelled" && (
               <button onClick={() => {
                 if (!window.confirm(`ยืนยันยกเลิกออเดอร์ ${selected.orderNumber}?`)) return;
@@ -2403,11 +2415,11 @@ ${noteText ? `<div style="margin-top:8px; padding:6px 8px; border:1.5px dashed #
         );
       })()}
 
-      {/* ── Split Order Modal ── */}
+      {/* ── Split Drivers Modal ── */}
     {splitModal && (
       <div style={{ position: "fixed", inset: 0, background: "rgba(0,0,0,0.5)", zIndex: 9999, display: "flex", alignItems: "center", justifyContent: "center", padding: 16 }}>
         <div style={{ background: "#fff", borderRadius: 16, padding: 24, width: "100%", maxWidth: 420, maxHeight: "90vh", overflowY: "auto" }}>
-          <h3 style={{ margin: "0 0 4px", color: NAVY, fontSize: 16 }}>✂️ แยกออเดอร์</h3>
+          <h3 style={{ margin: "0 0 4px", color: NAVY, fontSize: 16 }}>🛵 แบ่งคนส่ง</h3>
           <p style={{ margin: "0 0 16px", fontSize: 12, color: GRAY }}>{splitModal.orderNumber} · รวม {splitModal.qty} ถัง</p>
 
           {splitRows.map((row, i) => (
@@ -2454,7 +2466,7 @@ ${noteText ? `<div style="margin-top:8px; padding:6px 8px; border:1.5px dashed #
                 await api.post(`/api/v1/orders/${splitModal.id}/split`, { splits: splitRows });
                 setSplitModal(null);
                 fetch();
-                if (selected?.id === splitModal.id) setSelected(null);
+                if (selected?.id === splitModal.id) setSelected(s => s ? { ...s } : s);
               } catch (e) {
                 alert(e.response?.data?.error || "เกิดข้อผิดพลาด");
               } finally { setSplitting(false); }

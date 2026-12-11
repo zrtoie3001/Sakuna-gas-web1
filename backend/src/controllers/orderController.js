@@ -448,22 +448,15 @@ async function updateStatus(req, res) {
   res.json(order);
 }
 
-// ── Admin: split order into sub-orders per driver ─────────────────────────────
+// ── Admin: assign multiple drivers to one order (stored in note as __splits:) ──
 async function splitOrder(req, res) {
   try {
     const { splits } = req.body; // [{ driverId, qty }, ...]
     if (!Array.isArray(splits) || splits.length < 2)
-      return res.status(400).json({ error: "ต้องแยกอย่างน้อย 2 ส่วน" });
+      return res.status(400).json({ error: "ต้องระบุอย่างน้อย 2 คน" });
 
-    const order = await Order.findByPk(req.params.id, {
-      include: [
-        { model: Brand, as: "brand" },
-        { model: Product, as: "product" },
-        { model: User, as: "driver", attributes: ["id", "name"], required: false },
-      ],
-    });
+    const order = await Order.findByPk(req.params.id);
     if (!order) return res.status(404).json({ error: "Order not found" });
-    if (order.isSplit) return res.status(400).json({ error: "ออเดอร์นี้ถูกแยกแล้ว" });
     if (order.parentOrderId) return res.status(400).json({ error: "ไม่สามารถแยกออเดอร์ย่อยได้" });
     if (order.status === "cancelled") return res.status(400).json({ error: "ออเดอร์ถูกยกเลิกแล้ว" });
 
@@ -474,48 +467,19 @@ async function splitOrder(req, res) {
     const drivers = await User.findAll({ where: { id: splits.map(s => s.driverId) }, attributes: ["id", "name"] });
     const driverMap = Object.fromEntries(drivers.map(d => [d.id, d]));
 
-    // สร้าง sub-orders
-    const subOrders = [];
-    for (const sp of splits) {
+    const splitsData = splits.map(sp => {
       const driver = driverMap[sp.driverId];
-      if (!driver) return res.status(400).json({ error: `ไม่พบ driver: ${sp.driverId}` });
-      const q = Number(sp.qty);
-      const sub = await Order.create({
-        orderNumber: await generateUniqueOrderNumber(),
-        parentOrderId: order.id,
-        customerId: order.customerId,
-        brandId: order.brandId,
-        productId: order.productId,
-        driverId: driver.id,
-        qty: q,
-        unitPrice: order.unitPrice,
-        subtotal: 0,
-        deliveryFee: 0,
-        discountAmount: 0,
-        total: 0, // ราคารวมอยู่ที่ออเดอร์แม่
-        customerName: order.customerName,
-        customerPhone: order.customerPhone,
-        deliveryAddress: order.deliveryAddress,
-        deliveryLat: order.deliveryLat,
-        deliveryLng: order.deliveryLng,
-        paymentMethod: order.paymentMethod,
-        note: order.note,
-        channel: order.channel,
-        status: "preparing",
-        stockDeducted: false,
-        createdById: req.user.id,
-        createdByName: req.user.name,
-      });
-      sub.driver = driver;
-      updateOrderStatus(sub).catch(() => {});
-      await OrderStatusLog.create({ orderId: sub.id, status: "preparing", changedBy: req.user.id });
-      subOrders.push({ ...sub.toJSON(), driver: driver.toJSON() });
-    }
+      if (!driver) throw new Error(`ไม่พบ driver: ${sp.driverId}`);
+      return { driverId: sp.driverId, driverName: driver.name, qty: Number(sp.qty) };
+    });
 
-    // ทำเครื่องหมาย parent ว่าถูก split แล้ว + ลบ driverId ออก
-    await order.update({ isSplit: true, driverId: null });
+    // เก็บ splits ใน note ของออเดอร์เดิม (ไม่สร้าง child orders)
+    const baseNote = (order.note || "").replace(/\n?__splits:\[.*\]$/, "").trimEnd();
+    const newNote = baseNote ? `${baseNote}\n__splits:${JSON.stringify(splitsData)}` : `__splits:${JSON.stringify(splitsData)}`;
+    // ใช้ driver คนแรกเป็น primary driver
+    await order.update({ note: newNote, driverId: splitsData[0].driverId, isSplit: false });
 
-    res.json({ parent: order, subOrders });
+    res.json({ ok: true, splits: splitsData });
   } catch (e) {
     res.status(500).json({ error: e.message });
   }

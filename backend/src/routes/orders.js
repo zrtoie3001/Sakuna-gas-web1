@@ -337,6 +337,18 @@ router.post("/:id/extras", requireAuth, async (req, res) => {
     res.json({ ok: true, addedTotal, items: savedItems });
   } catch (e) { res.status(500).json({ error: e.message }); }
 });
+// ── ลบ child orders เก่า (จาก split แบบเก่า) + reset parent ────────────────
+router.delete("/cleanup-split-children", requireAuth, requireRole("admin"), async (req, res) => {
+  try {
+    const { Op } = require("sequelize");
+    // reset parent orders ที่ถูก mark isSplit
+    await Order.update({ isSplit: false }, { where: { isSplit: true } });
+    // ลบ child orders (parentOrderId is not null)
+    const deleted = await Order.destroy({ where: { parentOrderId: { [Op.ne]: null } } });
+    res.json({ ok: true, deleted });
+  } catch (e) { res.status(500).json({ error: e.message }); }
+});
+
 router.put("/:id/driver", requireAuth, requireRole("admin"), async (req, res) => {
   try {
     const { driverId } = req.body;
