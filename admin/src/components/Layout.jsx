@@ -71,6 +71,7 @@ const NAV = [
   { to: "/map",       icon: "🗺️", label: "แผนที่" },
   { to: "/reports",   icon: "📈", label: "รายงาน" },
   { to: "/stock",     icon: "📦", label: "สต็อก" },
+  { to: "/customer-refills", icon: "🔄", label: "ฝากเติมแก๊ส" },
   { to: "/debts",     icon: "💸", label: "ค้างเงิน/ถัง" },
   { to: "/expenses",  icon: "🧾", label: "เบิกเงิน" },
   { to: "/cash",      icon: "💵", label: "เงินสด" },

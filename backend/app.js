@@ -54,6 +54,7 @@ app.use("/api/v1/debts",     require("./src/routes/debts"));
 app.use("/api/v1/expenses",  require("./src/routes/expenses"));
 app.use("/api/v1/payroll",    require("./src/routes/payroll"));
 app.use("/api/v1/cash-float", require("./src/routes/cashFloat"));
+app.use("/api/v1/customer-refills", require("./src/routes/customerRefills"));
 
 // ── Health ────────────────────────────────────────────────────────────────────
 app.get("/health", (_req, res) => res.json({ status: "ok", ts: new Date() }));
@@ -204,6 +205,45 @@ const PORT = process.env.PORT || 3001;
     await sequelize.query(`CREATE INDEX IF NOT EXISTS idx_orders_status ON orders(status);`).catch(() => {});
     await sequelize.query(`CREATE INDEX IF NOT EXISTS idx_orders_payment ON orders(payment_method, is_paid);`).catch(() => {});
     await sequelize.query(`CREATE INDEX IF NOT EXISTS idx_expenses_created_at ON expenses(created_at DESC);`).catch(() => {});
+    // ── Customer refills (ฝากเติมแก๊ส) ──────────────────────────────────────────
+    await sequelize.query(`
+      CREATE TABLE IF NOT EXISTS customer_refills (
+        id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+        ref_number VARCHAR(20) UNIQUE,
+        customer_name VARCHAR(100) NOT NULL,
+        customer_phone VARCHAR(20),
+        brand_name VARCHAR(100) NOT NULL,
+        weight_kg DECIMAL(6,2) NOT NULL,
+        qty INTEGER NOT NULL DEFAULT 1,
+        price_per_tank DECIMAL(10,2) NOT NULL,
+        total_amount DECIMAL(10,2) NOT NULL,
+        paid_amount DECIMAL(10,2) DEFAULT 0,
+        work_status VARCHAR(30) DEFAULT 'waiting_send',
+        pay_status VARCHAR(20) DEFAULT 'unpaid',
+        received_at DATE,
+        sent_at DATE,
+        returned_at DATE,
+        picked_at DATE,
+        note TEXT,
+        created_by_id UUID,
+        created_by_name VARCHAR(100),
+        created_at TIMESTAMPTZ DEFAULT NOW(),
+        updated_at TIMESTAMPTZ DEFAULT NOW()
+      );
+    `).catch(() => {});
+    await sequelize.query(`
+      CREATE TABLE IF NOT EXISTS customer_refill_payments (
+        id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+        refill_id UUID NOT NULL REFERENCES customer_refills(id) ON DELETE CASCADE,
+        amount DECIMAL(10,2) NOT NULL,
+        method VARCHAR(10) DEFAULT 'cash',
+        paid_at TIMESTAMPTZ DEFAULT NOW(),
+        note TEXT,
+        created_at TIMESTAMPTZ DEFAULT NOW(),
+        updated_at TIMESTAMPTZ DEFAULT NOW()
+      );
+    `).catch(() => {});
+    await sequelize.query(`CREATE SEQUENCE IF NOT EXISTS customer_refill_seq START 1;`).catch(() => {});
     // ── Customer history hidden list ──────────────────────────────────────────
     await sequelize.query(`
       CREATE TABLE IF NOT EXISTS customer_history_hidden (

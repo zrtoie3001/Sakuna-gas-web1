@@ -221,6 +221,41 @@ const GasRefill = sequelize.define("GasRefill", {
   note:        { type: DataTypes.TEXT },
 }, { tableName: "gas_refills", underscored: true });
 
+// ── CustomerRefill (ฝากเติมแก๊ส) ─────────────────────────────────────────────
+const CustomerRefill = sequelize.define("CustomerRefill", {
+  id:            { type: DataTypes.UUID, defaultValue: DataTypes.UUIDV4, primaryKey: true },
+  refNumber:     { type: DataTypes.STRING(20), unique: true },
+  customerName:  { type: DataTypes.STRING(100), allowNull: false },
+  customerPhone: { type: DataTypes.STRING(20) },
+  brandName:     { type: DataTypes.STRING(100), allowNull: false },
+  weightKg:      { type: DataTypes.DECIMAL(6,2), allowNull: false },
+  qty:           { type: DataTypes.INTEGER, allowNull: false, defaultValue: 1 },
+  pricePerTank:  { type: DataTypes.DECIMAL(10,2), allowNull: false },
+  totalAmount:   { type: DataTypes.DECIMAL(10,2), allowNull: false },
+  paidAmount:    { type: DataTypes.DECIMAL(10,2), defaultValue: 0 },
+  workStatus:    { type: DataTypes.STRING(30), defaultValue: "waiting_send" },
+  payStatus:     { type: DataTypes.STRING(20), defaultValue: "unpaid" },
+  receivedAt:    { type: DataTypes.DATEONLY },
+  sentAt:        { type: DataTypes.DATEONLY },
+  returnedAt:    { type: DataTypes.DATEONLY },
+  pickedAt:      { type: DataTypes.DATEONLY },
+  note:          { type: DataTypes.TEXT },
+  createdById:   { type: DataTypes.UUID },
+  createdByName: { type: DataTypes.STRING(100) },
+}, { tableName: "customer_refills", underscored: true });
+
+const CustomerRefillPayment = sequelize.define("CustomerRefillPayment", {
+  id:        { type: DataTypes.UUID, defaultValue: DataTypes.UUIDV4, primaryKey: true },
+  refillId:  { type: DataTypes.UUID, allowNull: false },
+  amount:    { type: DataTypes.DECIMAL(10,2), allowNull: false },
+  method:    { type: DataTypes.STRING(10), defaultValue: "cash" },
+  paidAt:    { type: DataTypes.DATE, defaultValue: DataTypes.NOW },
+  note:      { type: DataTypes.TEXT },
+}, { tableName: "customer_refill_payments", underscored: true });
+
+CustomerRefill.hasMany(CustomerRefillPayment, { foreignKey: "refillId", as: "payments" });
+CustomerRefillPayment.belongsTo(CustomerRefill, { foreignKey: "refillId" });
+
 // ── Equipment ─────────────────────────────────────────────────────────────────
 const Equipment = sequelize.define("Equipment", {
   id:          { type: DataTypes.UUID, defaultValue: DataTypes.UUIDV4, primaryKey: true },
@@ -326,6 +361,8 @@ module.exports = {
   GasStock,
   GasStockLog,
   GasRefill,
+  CustomerRefill,
+  CustomerRefillPayment,
   Equipment,
   EquipmentSale,
   Debt,
