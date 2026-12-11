@@ -529,6 +529,8 @@ export default function Orders() {
   const [editSaving, setEditSaving]   = useState(false);
   const [showUnpaid, setShowUnpaid]   = useState(false);
   const [changeGivenInput, setChangeGivenInput] = useState("");
+  const [splitPayModal, setSplitPayModal] = useState(null); // order
+  const [splitPayRows, setSplitPayRows]   = useState([{ method: "cash", amount: "" }, { method: "qr", amount: "" }]);
 
   const fetchRef = useRef(null);
   const fetch = useCallback(async () => {
@@ -1486,6 +1488,24 @@ ${noteText ? `<div style="margin-top:8px; padding:6px 8px; border:1.5px dashed #
                 }}>{label}</button>
               ))}
             </div>
+            {/* แสดง split payments ถ้ามี */}
+            {(() => {
+              const pm = (() => { try { const m = (selected.note||"").match(/__payments:(\[.*?\])/); return m ? JSON.parse(m[1]) : null; } catch { return null; } })();
+              const PAY_LABEL = { cash: "เงินสด", qr: "โอน", cod: "เก็บปลายทาง" };
+              return pm ? (
+                <div style={{ marginTop: 8, background: "#EFF6FF", borderRadius: 8, padding: "8px 10px", fontSize: 12 }}>
+                  <div style={{ fontWeight: 700, color: "#1D4ED8", marginBottom: 4 }}>💳 แบ่งจ่าย</div>
+                  {pm.map((p, i) => <div key={i} style={{ color: NAVY }}>{PAY_LABEL[p.method] || p.method}: ฿{Number(p.amount).toLocaleString()}</div>)}
+                </div>
+              ) : null;
+            })()}
+            <button onClick={() => {
+              const pm = (() => { try { const m = (selected.note||"").match(/__payments:(\[.*?\])/); return m ? JSON.parse(m[1]) : null; } catch { return null; } })();
+              setSplitPayRows(pm || [{ method: "cash", amount: "" }, { method: "qr", amount: "" }]);
+              setSplitPayModal(selected);
+            }} style={{ marginTop: 8, width: "100%", padding: "6px", borderRadius: 8, border: "1.5px dashed #93C5FD", background: "#EFF6FF", color: "#1D4ED8", fontSize: 11, fontWeight: 700, cursor: "pointer" }}>
+              💳 บันทึกการแบ่งจ่าย
+            </button>
           </div>
 
           <div style={{ marginTop: 0 }}>
@@ -2472,6 +2492,60 @@ ${noteText ? `<div style="margin-top:8px; padding:6px 8px; border:1.5px dashed #
               } finally { setSplitting(false); }
             }} style={{ flex: 2, padding: "9px", borderRadius: 10, border: "none", background: NAVY, color: "#fff", fontWeight: 700, fontSize: 13, cursor: splitting ? "not-allowed" : "pointer", opacity: splitting ? 0.7 : 1 }}>
               {splitting ? "กำลังแยก..." : "✂️ ยืนยันแยกออเดอร์"}
+            </button>
+          </div>
+        </div>
+      </div>
+    )}
+
+    {/* ── Split Payment Modal ── */}
+    {splitPayModal && (
+      <div style={{ position: "fixed", inset: 0, background: "rgba(0,0,0,0.5)", zIndex: 9999, display: "flex", alignItems: "center", justifyContent: "center", padding: 16 }}>
+        <div style={{ background: "#fff", borderRadius: 16, padding: 24, width: "100%", maxWidth: 380 }}>
+          <h3 style={{ margin: "0 0 4px", color: NAVY, fontSize: 16 }}>💳 บันทึกการแบ่งจ่าย</h3>
+          <p style={{ margin: "0 0 16px", fontSize: 12, color: GRAY }}>{splitPayModal.orderNumber} · ยอดรวม ฿{Number(splitPayModal.total).toLocaleString()}</p>
+          {splitPayRows.map((row, i) => (
+            <div key={i} style={{ display: "flex", gap: 8, marginBottom: 10, alignItems: "center" }}>
+              <select value={row.method} onChange={e => setSplitPayRows(r => r.map((x, j) => j === i ? { ...x, method: e.target.value } : x))}
+                style={{ flex: 1, padding: "7px 8px", borderRadius: 8, border: "1.5px solid #E5E7EB", fontSize: 13 }}>
+                <option value="cash">เงินสด</option>
+                <option value="qr">โอน</option>
+                <option value="cod">เก็บปลายทาง</option>
+              </select>
+              <input type="number" min={0} placeholder="จำนวนเงิน" value={row.amount} onChange={e => setSplitPayRows(r => r.map((x, j) => j === i ? { ...x, amount: e.target.value } : x))}
+                style={{ flex: 1, padding: "7px 8px", borderRadius: 8, border: "1.5px solid #E5E7EB", fontSize: 13 }} />
+              {splitPayRows.length > 2 && (
+                <button onClick={() => setSplitPayRows(r => r.filter((_, j) => j !== i))}
+                  style={{ background: "none", border: "none", color: "#EF4444", fontSize: 18, cursor: "pointer" }}>✕</button>
+              )}
+            </div>
+          ))}
+          {(() => {
+            const sum = splitPayRows.reduce((s, r) => s + (Number(r.amount) || 0), 0);
+            const diff = sum - Number(splitPayModal.total);
+            return <p style={{ fontSize: 12, fontWeight: 700, color: diff === 0 ? "#059669" : "#EF4444", marginBottom: 10 }}>
+              รวม ฿{sum.toLocaleString()} {diff === 0 ? "✓" : diff > 0 ? `(เกิน ฿${diff.toLocaleString()})` : `(ขาด ฿${Math.abs(diff).toLocaleString()})`}
+            </p>;
+          })()}
+          <button onClick={() => setSplitPayRows(r => [...r, { method: "cash", amount: "" }])}
+            style={{ width: "100%", padding: "7px", borderRadius: 8, border: "1.5px dashed #D1D5DB", background: "#F9FAFB", color: GRAY, fontSize: 12, cursor: "pointer", marginBottom: 14 }}>
+            + เพิ่มรายการ
+          </button>
+          <div style={{ display: "flex", gap: 8 }}>
+            <button onClick={() => setSplitPayModal(null)} style={{ flex: 1, padding: "9px", borderRadius: 10, border: "1.5px solid #E5E7EB", background: "#F9FAFB", color: GRAY, fontWeight: 700, fontSize: 13, cursor: "pointer" }}>ยกเลิก</button>
+            <button onClick={async () => {
+              const rows = splitPayRows.filter(r => Number(r.amount) > 0);
+              if (!rows.length) return;
+              const baseNote = (splitPayModal.note || "").replace(/\n?__payments:\[.*?\]/, "").trimEnd();
+              const newNote = baseNote ? `${baseNote}\n__payments:${JSON.stringify(rows)}` : `__payments:${JSON.stringify(rows)}`;
+              try {
+                await api.put(`/api/v1/orders/${splitPayModal.id}`, { note: newNote });
+                setSelected(s => s?.id === splitPayModal.id ? { ...s, note: newNote } : s);
+                fetch();
+                setSplitPayModal(null);
+              } catch (e) { alert(e.response?.data?.error || "เกิดข้อผิดพลาด"); }
+            }} style={{ flex: 2, padding: "9px", borderRadius: 10, border: "none", background: NAVY, color: "#fff", fontWeight: 700, fontSize: 13, cursor: "pointer" }}>
+              ✅ บันทึก
             </button>
           </div>
         </div>

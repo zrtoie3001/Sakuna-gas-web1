@@ -44,6 +44,12 @@ router.put("/:id", async (req, res) => {
     if (patch.isPaid && !debt.isPaid) patch.paidAt = new Date();
     if (patch.tankReturned && !debt.tankReturned) patch.tankReturnedAt = new Date();
     await debt.update(patch);
+    // sync isPaid กลับไปที่ order ด้วย ถ้า debt นี้ผูกกับ order
+    if (patch.isPaid !== undefined && debt.orderId) {
+      const { Order } = require("../models");
+      const order = await Order.findByPk(debt.orderId);
+      if (order) await order.update({ isPaid: patch.isPaid });
+    }
     res.json(debt);
   } catch (e) { res.status(500).json({ error: e.message }); }
 });
