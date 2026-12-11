@@ -390,39 +390,59 @@ async function driverStats(req, res) {
 
   // Group by driver and count tanks properly (including walkin multi-item notes)
   const driverMap = {};
+
+  const ensureDriver = (id, name) => {
+    if (!driverMap[id]) driverMap[id] = { name, orders: 0, tanks: 0, orderList: [] };
+  };
+
   for (const o of orders) {
-    // Skip orders assigned to deactivated drivers
     if (o.driver && o.driver.isActive === false) continue;
-    const driverId = o.driverId;
-    const driverName = o.driver?.name || "-";
-    if (!driverMap[driverId]) driverMap[driverId] = { name: driverName, orders: 0, tanks: 0, orderList: [] };
-    driverMap[driverId].orders += 1;
 
     // Count gas tanks from walkin note or qty
-    let tankCount = 0;
+    let totalTankCount = 0;
     const n = o.note || "";
     if (n.startsWith("__walkin:") || n.startsWith("__phone_walkin:")) {
       try {
         const walkin = JSON.parse(n.replace(/^__(?:phone_)?walkin:/, "").split("\n")[0]);
         if (walkin.type === "mixed" && Array.isArray(walkin.items)) {
-          tankCount = walkin.items.filter(it => it.type === "gas" || it.type === "new_tank").reduce((s, it) => s + (Number(it.qty) || 1), 0);
+          totalTankCount = walkin.items.filter(it => it.type === "gas" || it.type === "new_tank").reduce((s, it) => s + (Number(it.qty) || 1), 0);
         } else if (walkin.type === "gas" || walkin.type === "new_tank") {
-          tankCount = Number(walkin.qty) || 1;
+          totalTankCount = Number(walkin.qty) || 1;
         }
-      } catch { tankCount = Number(o.qty) || 0; }
+      } catch { totalTankCount = Number(o.qty) || 0; }
     } else {
-      tankCount = Number(o.qty) || 0;
+      totalTankCount = Number(o.qty) || 0;
     }
-    driverMap[driverId].tanks += tankCount;
 
+    // ถ้ามี __splits: ให้แบ่งถังตาม driver แต่ละคน
+    const splitsMatch = n.match(/__splits:(\[.*\])$/);
+    if (splitsMatch) {
+      try {
+        const splits = JSON.parse(splitsMatch[1]);
+        for (const sp of splits) {
+          if (!sp.driverId) continue;
+          ensureDriver(sp.driverId, sp.driverName || "-");
+          const spQty = Number(sp.qty) || 0;
+          driverMap[sp.driverId].tanks += spQty;
+          driverMap[sp.driverId].orders += 1;
+          driverMap[sp.driverId].orderList.push({
+            id: o.id, orderNumber: o.orderNumber, customerName: o.customerName,
+            deliveryAddress: o.deliveryAddress, total: 0, tanks: spQty, deliveredAt: o.deliveredAt,
+          });
+        }
+        continue; // ไม่นับ primary driver อีก
+      } catch {}
+    }
+
+    // ออเดอร์ปกติ (ไม่มี splits)
+    const driverId = o.driverId;
+    const driverName = o.driver?.name || "-";
+    ensureDriver(driverId, driverName);
+    driverMap[driverId].orders += 1;
+    driverMap[driverId].tanks += totalTankCount;
     driverMap[driverId].orderList.push({
-      id: o.id,
-      orderNumber: o.orderNumber,
-      customerName: o.customerName,
-      deliveryAddress: o.deliveryAddress,
-      total: Number(o.total),
-      tanks: tankCount,
-      deliveredAt: o.deliveredAt,
+      id: o.id, orderNumber: o.orderNumber, customerName: o.customerName,
+      deliveryAddress: o.deliveryAddress, total: Number(o.total), tanks: totalTankCount, deliveredAt: o.deliveredAt,
     });
   }
 
