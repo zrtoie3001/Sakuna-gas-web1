@@ -64,6 +64,7 @@ const WHITE  = "#FFFFFF";
 const NAV = [
   { to: "/",          icon: "📊", label: "Dashboard" },
   { to: "/orders",    icon: "📦", label: "ออเดอร์" },
+  { to: "/customer-refills", icon: "🔄", label: "ฝากเติมแก๊ส" },
   { to: "/products",  icon: "🛢", label: "สินค้า" },
   { to: "/discounts", icon: "🎟", label: "โค้ดส่วนลด" },
   { to: "/drivers",   icon: "🛵", label: "พนักงาน",      roles: ["finance"] },
@@ -71,7 +72,6 @@ const NAV = [
   { to: "/map",       icon: "🗺️", label: "แผนที่" },
   { to: "/reports",   icon: "📈", label: "รายงาน" },
   { to: "/stock",     icon: "📦", label: "สต็อก" },
-  { to: "/customer-refills", icon: "🔄", label: "ฝากเติมแก๊ส" },
   { to: "/debts",     icon: "💸", label: "ค้างเงิน/ถัง" },
   { to: "/expenses",  icon: "🧾", label: "เบิกเงิน" },
   { to: "/cash",      icon: "💵", label: "เงินสด" },
