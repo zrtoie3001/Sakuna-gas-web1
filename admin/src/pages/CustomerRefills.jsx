@@ -6,10 +6,9 @@ const GRAY  = "#6B7280";
 const WHITE = "#FFFFFF";
 
 const WORK_STATUS = [
-  { key: "waiting_send",   label: "รอส่งเติม",         bg: "#FEF3C7", color: "#92400E" },
-  { key: "sent_refill",    label: "ส่งเติมแล้ว",        bg: "#DBEAFE", color: "#1D4ED8" },
-  { key: "tank_returned",  label: "รอลูกค้ามารับ",      bg: "#D1FAE5", color: "#065F46" },
-  { key: "customer_picked",label: "ลูกค้ารับถังแล้ว",   bg: "#F3F4F6", color: "#374151" },
+  { key: "waiting_refill", label: "รอเติมแก๊ส",       bg: "#FEF3C7", color: "#92400E" },
+  { key: "refilled",       label: "เติมแก๊สแล้ว",      bg: "#DBEAFE", color: "#1D4ED8" },
+  { key: "customer_picked",label: "ลูกค้ารับคืนแล้ว",  bg: "#D1FAE5", color: "#065F46" },
 ];
 const PAY_STATUS = [
   { key: "unpaid",  label: "ยังไม่ชำระ",    bg: "#FEE2E2", color: "#991B1B" },
@@ -96,8 +95,8 @@ export default function CustomerRefills() {
   const totalAmt = form.pricePerTank && form.qty ? Number(form.pricePerTank) * Number(form.qty) : 0;
 
   const TABS = [
-    { key:"active",  label:`กำลังดำเนินการ (${stats.active||0})` },
-    { key:"ready",   label:`รอลูกค้ามารับ (${stats.ready||0})` },
+    { key:"active",  label:`รอเติม/เติมแล้ว (${stats.active||0})` },
+    { key:"ready",   label:`รอลูกค้ารับ (${stats.ready||0})` },
     { key:"done",    label:"ปิดรายการแล้ว" },
     { key:"all",     label:"ทั้งหมด" },
   ];
@@ -109,8 +108,8 @@ export default function CustomerRefills() {
         {/* Stats */}
         <div style={{ display:"flex", gap:10, marginBottom:14, flexWrap:"wrap" }}>
           {[
-            { label:"กำลังดำเนินการ", val:stats.active||0, bg:"#DBEAFE", color:"#1D4ED8" },
-            { label:"รอลูกค้ามารับ",  val:stats.ready||0,  bg:"#D1FAE5", color:"#065F46" },
+            { label:"รอเติม/เติมแล้ว", val:stats.active||0, bg:"#DBEAFE", color:"#1D4ED8" },
+            { label:"รอลูกค้ารับ",    val:stats.ready||0,  bg:"#D1FAE5", color:"#065F46" },
             { label:"ค้างชำระ", val:`฿${Number(stats.unpaidAmt||0).toLocaleString()}`, bg:"#FEE2E2", color:"#991B1B" },
             { label:"ปิดรายการ", val:stats.done||0, bg:"#F3F4F6", color:GRAY },
           ].map(s => (
@@ -178,9 +177,8 @@ export default function CustomerRefills() {
               ["💰 ยอดรวม",  `฿${Number(selected.totalAmount).toLocaleString()}`],
               ["✅ จ่ายแล้ว", `฿${Number(selected.paidAmount).toLocaleString()}`],
               ["⏳ ค้างชำระ", remaining > 0 ? `฿${remaining.toLocaleString()}` : "-"],
-              ["📅 รับฝาก",  selected.receivedAt || "-"],
-              ["📅 ส่งเติม",  selected.sentAt || "-"],
-              ["📅 ถังกลับ",  selected.returnedAt || "-"],
+              ["📅 รับฝาก",   selected.receivedAt || "-"],
+              ["📅 เติมแก๊ส", selected.sentAt || "-"],
               ["📅 ลูกค้ารับ",selected.pickedAt || "-"],
             ].map(([k,v]) => (
               <div key={k} style={{ display:"flex", gap:8, padding:"6px 0", borderBottom:"1px solid #F3F4F6", fontSize:12 }}>

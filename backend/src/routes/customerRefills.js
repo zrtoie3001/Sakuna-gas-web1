@@ -16,8 +16,8 @@ router.get("/", requireAuth, async (req, res) => {
     const { tab, search, date, page = 1, limit = 50 } = req.query;
     const where = {};
 
-    if (tab === "active")  where.workStatus = { [Op.in]: ["waiting_send", "sent_refill"] };
-    else if (tab === "ready") where.workStatus = "tank_returned";
+    if (tab === "active")  where.workStatus = { [Op.in]: ["waiting_refill", "refilled"] };
+    else if (tab === "ready") where.workStatus = "customer_picked";
     else if (tab === "done") where[Op.and] = [{ workStatus: "customer_picked" }, { payStatus: "paid" }];
 
     if (search) {
@@ -42,8 +42,8 @@ router.get("/", requireAuth, async (req, res) => {
 router.get("/stats", requireAuth, async (req, res) => {
   try {
     const all = await CustomerRefill.findAll({ attributes: ["workStatus", "payStatus", "totalAmount", "paidAmount"] });
-    const active  = all.filter(r => ["waiting_send","sent_refill"].includes(r.workStatus)).length;
-    const ready   = all.filter(r => r.workStatus === "tank_returned").length;
+    const active  = all.filter(r => ["waiting_refill","refilled"].includes(r.workStatus)).length;
+    const ready   = all.filter(r => r.workStatus === "customer_picked" && r.payStatus !== "paid").length;
     const done    = all.filter(r => r.workStatus === "customer_picked" && r.payStatus === "paid").length;
     const unpaidAmt = all.reduce((s, r) => s + (Number(r.totalAmount) - Number(r.paidAmount)), 0);
     res.json({ active, ready, done, total: all.length, unpaidAmt });
@@ -64,7 +64,7 @@ router.post("/", requireAuth, async (req, res) => {
       weightKg: Number(weightKg), qty: Number(qty),
       pricePerTank: Number(pricePerTank), totalAmount,
       paidAmount: 0,
-      workStatus: "waiting_send", payStatus: "unpaid",
+      workStatus: "waiting_refill", payStatus: "unpaid",
       receivedAt: receivedAt || new Date().toISOString().split("T")[0],
       note, createdById: req.user.id, createdByName: req.user.name,
     });
@@ -100,9 +100,8 @@ router.put("/:id", requireAuth, async (req, res) => {
     const patch = {};
     for (const k of allowed) if (req.body[k] !== undefined) patch[k] = req.body[k];
     // auto-set dates on status change
-    if (patch.workStatus === "sent_refill"    && !r.sentAt     && !patch.sentAt)     patch.sentAt     = new Date().toISOString().split("T")[0];
-    if (patch.workStatus === "tank_returned"  && !r.returnedAt && !patch.returnedAt) patch.returnedAt = new Date().toISOString().split("T")[0];
-    if (patch.workStatus === "customer_picked"&& !r.pickedAt   && !patch.pickedAt)   patch.pickedAt   = new Date().toISOString().split("T")[0];
+    if (patch.workStatus === "refilled"       && !r.sentAt   && !patch.sentAt)   patch.sentAt   = new Date().toISOString().split("T")[0];
+    if (patch.workStatus === "customer_picked"&& !r.pickedAt && !patch.pickedAt) patch.pickedAt = new Date().toISOString().split("T")[0];
     await r.update(patch);
     const full = await CustomerRefill.findByPk(r.id, { include: [{ model: CustomerRefillPayment, as: "payments" }] });
     res.json(full);
