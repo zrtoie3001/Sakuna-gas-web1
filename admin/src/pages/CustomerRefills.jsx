@@ -19,7 +19,7 @@ const PAY_STATUS = [
 const ws = k => WORK_STATUS.find(s => s.key === k) || WORK_STATUS[0];
 const ps = k => PAY_STATUS.find(s => s.key === k)  || PAY_STATUS[0];
 
-const BRANDS  = ["ปตท","เชลล์","PT","เพอร์เฟค","แกรนด์ฟลาม"];
+const BRANDS  = ["ปตท","PAP","เวิล์ด","สยาม/ยูนิค"];
 const WEIGHTS = [4, 7, 11.5, 13.5, 15, 48];
 
 const EMPTY_FORM = { customerName:"", customerPhone:"", brandName:"", weightKg:"", qty:1, pricePerTank:"", note:"", receivedAt: new Date().toISOString().split("T")[0], paidNow:"", payMethod:"cash" };
