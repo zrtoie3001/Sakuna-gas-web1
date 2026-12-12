@@ -1858,7 +1858,7 @@ ${noteText ? `<div style="margin-top:8px; padding:6px 8px; border:1.5px dashed #
 
             {/* Type toggle */}
             <div style={{ display: "flex", flexWrap: "wrap", gap: 6, marginBottom: 16 }}>
-              {[["gas","⛽ ถังแก๊ส"],["new_tank","🆕 ถังใหม่"],["equipment","🔧 อุปกรณ์"],["refill_service","🔄 ฝากเติม"],["tank_exchange","🔃 เทิร์นถัง"]].map(([k, label]) => (
+              {[["gas","⛽ ถังแก๊ส"],["new_tank","🆕 ถังใหม่"],["equipment","🔧 อุปกรณ์"],["tank_exchange","🔃 เทิร์นถัง"]].map(([k, label]) => (
                 <button key={k} onClick={() => setWalkinType(k)} style={{
                   padding: "7px 10px", borderRadius: 8, border: "none", fontSize: 11, fontWeight: 700, cursor: "pointer",
                   background: walkinType === k ? NAVY : "#F3F4F6", color: walkinType === k ? WHITE : GRAY,
