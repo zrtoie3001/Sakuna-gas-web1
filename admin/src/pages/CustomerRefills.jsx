@@ -1,5 +1,5 @@
 import { useState, useEffect, useCallback } from "react";
-import api from "../api";
+import api from "../utils/api.js";
 
 const NAVY  = "#1E3A5F";
 const GRAY  = "#6B7280";
