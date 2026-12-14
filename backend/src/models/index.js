@@ -331,6 +331,7 @@ const Debt = sequelize.define("Debt", {
   note:           { type: DataTypes.TEXT },
   isPaid:         { type: DataTypes.BOOLEAN, defaultValue: false },
   paidAt:         { type: DataTypes.DATE },
+  paidMethod:     { type: DataTypes.STRING(20) }, // cash | qr
   tankReturned:   { type: DataTypes.BOOLEAN, defaultValue: false },
   tankReturnedAt: { type: DataTypes.DATE },
   orderId:        { type: DataTypes.UUID },

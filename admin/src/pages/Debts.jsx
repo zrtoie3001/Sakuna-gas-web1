@@ -28,6 +28,7 @@ export default function Debts() {
   const [filter, setFilter]   = useState("unpaid"); // unpaid | all
   const [search, setSearch]   = useState("");
   const [editId, setEditId]   = useState(null);
+  const [payDebt, setPayDebt] = useState(null); // debt รอเลือกวิธีจ่าย
 
   async function load() {
     setLoading(true);
@@ -68,8 +69,9 @@ export default function Debts() {
     load();
   }
 
-  async function markMoneyPaid(debt) {
-    await api.put(`/api/v1/debts/${debt.id}`, { isPaid: true });
+  async function markMoneyPaid(debt, paidMethod) {
+    await api.put(`/api/v1/debts/${debt.id}`, { isPaid: true, paidMethod });
+    setPayDebt(null);
     load();
   }
 
@@ -163,7 +165,7 @@ export default function Debts() {
                     <div style={{ background: "#FEF3C7", borderRadius: 8, padding: "6px 12px" }}>
                       <span style={{ fontSize: 12, color: "#92400E" }}>ค้างเงิน</span>
                       <div style={{ fontWeight: 800, fontSize: 18, color: "#92400E" }}>฿{Number(d.amount).toLocaleString()}</div>
-                      {d.isPaid && <div style={{ fontSize: 11, color: "#065F46" }}>✅ จ่ายแล้ว {d.paidAt ? new Date(d.paidAt).toLocaleDateString("th-TH") : ""}</div>}
+                      {d.isPaid && <div style={{ fontSize: 11, color: "#065F46" }}>✅ จ่ายแล้ว {d.paidAt ? new Date(d.paidAt).toLocaleDateString("th-TH") : ""}{d.paidMethod ? ` · ${d.paidMethod === "cash" ? "💵 เงินสด" : "📱 โอน"}` : ""}</div>}
                     </div>
                   )}
                   {(d.type === "tank" || d.type === "both") && (
@@ -179,7 +181,7 @@ export default function Debts() {
 
                 <div style={{ display: "flex", gap: 8, marginTop: 12, flexWrap: "wrap" }}>
                   {!moneyDone && (d.type === "money" || d.type === "both") && (
-                    <button onClick={() => markMoneyPaid(d)} style={{ padding: "6px 14px", borderRadius: 8, border: "none", background: "#22C55E", color: WHITE, fontWeight: 700, fontSize: 12, cursor: "pointer" }}>
+                    <button onClick={() => setPayDebt(d)} style={{ padding: "6px 14px", borderRadius: 8, border: "none", background: "#22C55E", color: WHITE, fontWeight: 700, fontSize: 12, cursor: "pointer" }}>
                       ✅ รับเงินแล้ว
                     </button>
                   )}
@@ -198,6 +200,27 @@ export default function Debts() {
               </div>
             );
           })}
+        </div>
+      )}
+
+      {/* Pay method popup */}
+      {payDebt && (
+        <div style={{ position: "fixed", inset: 0, background: "rgba(0,0,0,.5)", zIndex: 500, display: "flex", alignItems: "center", justifyContent: "center", padding: 16 }}>
+          <div style={{ background: WHITE, borderRadius: 16, padding: 24, width: "100%", maxWidth: 320, textAlign: "center" }}>
+            <div style={{ fontSize: 18, fontWeight: 800, color: NAVY, marginBottom: 6 }}>รับเงิน ฿{Number(payDebt.amount).toLocaleString()}</div>
+            <div style={{ fontSize: 13, color: GRAY, marginBottom: 20 }}>{payDebt.customerName} · เลือกวิธีรับชำระ</div>
+            <div style={{ display: "flex", gap: 12, justifyContent: "center" }}>
+              <button onClick={() => markMoneyPaid(payDebt, "cash")}
+                style={{ flex: 1, padding: "14px 0", borderRadius: 12, border: "none", background: "#F0FDF4", color: "#065F46", fontWeight: 800, fontSize: 15, cursor: "pointer" }}>
+                💵<br/>เงินสด
+              </button>
+              <button onClick={() => markMoneyPaid(payDebt, "qr")}
+                style={{ flex: 1, padding: "14px 0", borderRadius: 12, border: "none", background: "#EDE9FE", color: "#5B21B6", fontWeight: 800, fontSize: 15, cursor: "pointer" }}>
+                📱<br/>โอนเงิน
+              </button>
+            </div>
+            <button onClick={() => setPayDebt(null)} style={{ marginTop: 14, background: "none", border: "none", color: GRAY, fontSize: 13, cursor: "pointer" }}>ยกเลิก</button>
+          </div>
         </div>
       )}
 
