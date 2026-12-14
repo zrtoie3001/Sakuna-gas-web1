@@ -93,7 +93,7 @@ async function handleEvent(event) {
     await notifyAdminSlipReceived(lineUserId, imageUrl, customer?.name).catch(() => {});
     return client.replyMessage({
       replyToken: event.replyToken,
-      messages: [{ type: "text", text: "✅ ได้รับสลิปแล้วค่ะ ทางร้านจะตรวจสอบและจัดส่งให้โดยเร็วที่สุดเลยค่ะ 🙏" }],
+      messages: [{ type: "text", text: "✅ ได้รับรูปภาพแล้วค่ะ หากเป็นสลิปโอนเงิน ทางร้านจะตรวจสอบและติดต่อกลับนะคะ 🙏" }],
     });
   }
 
