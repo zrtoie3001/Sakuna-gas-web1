@@ -276,7 +276,7 @@ async function listOrders(req, res) {
     const since = new Date(); since.setDate(since.getDate() - 30); since.setHours(0,0,0,0);
     const today = new Date(); today.setHours(0,0,0,0);
     andClauses.push({ createdAt: { [Op.between]: [since, today] } });
-  } else if (date) {
+  } else if (date && !q) {
     const start = new Date(date); start.setHours(0, 0, 0, 0);
     const end   = new Date(date); end.setHours(23, 59, 59, 999);
     andClauses.push({ [Op.or]: [
