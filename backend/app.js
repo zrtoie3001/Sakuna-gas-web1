@@ -261,6 +261,19 @@ const PORT = process.env.PORT || 3001;
     await sequelize.query(`ALTER TABLE orders ADD COLUMN IF NOT EXISTS is_split BOOLEAN NOT NULL DEFAULT false;`).catch(() => {});
     // Backfill: existing non-cancelled orders already had stock deducted at creation
     await sequelize.query(`UPDATE orders SET stock_deducted = true WHERE status != 'cancelled' AND stock_deducted = false AND parent_order_id IS NULL;`).catch(() => {});
+    // Add paid_method column to debts
+    await sequelize.query(`ALTER TABLE debts ADD COLUMN IF NOT EXISTS paid_method VARCHAR(20);`).catch(() => {});
+    // Backfill: create debt records for delivered+unpaid orders that have no debt yet
+    await sequelize.query(`
+      INSERT INTO debts (id, customer_name, customer_phone, type, amount, note, is_paid, order_id, created_at, updated_at)
+      SELECT gen_random_uuid(), o.customer_name, o.customer_phone, 'money', o.total,
+             CONCAT('ออเดอร์ ', o.order_number), false, o.id, NOW(), NOW()
+      FROM orders o
+      WHERE o.status = 'delivered'
+        AND o.is_paid = false
+        AND o.parent_order_id IS NULL
+        AND NOT EXISTS (SELECT 1 FROM debts d WHERE d.order_id = o.id);
+    `).catch(() => {});
     logger.info("Migrations done");
 
     app.listen(PORT, () => logger.info(`API running on port ${PORT}`));
