@@ -950,7 +950,7 @@ export default function Orders() {
 </table>
 <div class="solid"></div>
 <table style="margin-bottom:8px;">
-  <tr><td colspan="2" style="word-break:break-word; font-size:14px; font-weight:800; padding-bottom:3px;">📍 ${(order.deliveryAddress && order.deliveryAddress !== "หน้าร้าน") ? order.deliveryAddress : ""}</td></tr>
+  <tr><td colspan="2" style="word-break:break-word; font-size:14px; font-weight:800; padding-bottom:3px;">📍 ${(order.deliveryAddress && order.deliveryAddress !== "หน้าร้าน") ? order.deliveryAddress : "39 ซอยพหลโยธิน 48 แขวงท่าแร้ง เขตบางเขน กทม. 10220"}</td></tr>
   <tr>
     <td colspan="2" style="font-size:14px; font-weight:800; padding-bottom:3px;">ลูกค้า: ${(order.customerName && order.customerName !== "ลูกค้าหน้าร้าน") ? order.customerName : "-"}</td>
   </tr>
