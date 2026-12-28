@@ -636,9 +636,9 @@ export default function Orders() {
       } catch { setHiddenHistKeys(new Set()); }
       const params = new URLSearchParams();
       if (phone) params.set("phone", phone);
-      else if (address) params.set("address", address);
-      else if (name) params.set("name", name);
-      else return;
+      if (address) params.set("address", address);
+      if (name) params.set("name", name);
+      if (!phone && !address && !name) return;
       api.get(`/api/v1/orders/customer-history?${params}`)
         .then(r => setCustHistory(r.data || []))
         .catch(() => {});
@@ -1118,11 +1118,11 @@ ${noteText ? `<div style="margin-top:8px; padding:6px 8px; border:1.5px dashed #
     // Load customer order history for edit modal
     setEditHistory([]);
     setEditHiddenHistKeys(new Set());
-    const hparam = order.customerPhone || order.customerName;
-    if (hparam) {
+    if (order.customerPhone || order.customerName || order.deliveryAddress) {
       const p = new URLSearchParams();
       if (order.customerPhone) p.set("phone", order.customerPhone);
-      else p.set("name", order.customerName);
+      if (order.deliveryAddress) p.set("address", order.deliveryAddress);
+      if (order.customerName && order.customerName !== "ลูกค้าหน้าร้าน") p.set("name", order.customerName);
       api.get(`/api/v1/orders/customer-history?${p}`).then(r => setEditHistory(r.data || [])).catch(() => {});
     }
   }
