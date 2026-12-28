@@ -115,28 +115,25 @@ async function getCustomerOrdersByPhone(req, res) {
     const addrNorm = `LOWER(REGEXP_REPLACE(TRIM(delivery_address), '\\s+', ' ', 'g'))`;
     const phoneNorm = `LOWER(TRIM(COALESCE(NULLIF(TRIM(customer_phone),''), NULLIF(NULLIF(TRIM(customer_name),''),'ลูกค้าหน้าร้าน'), '')))`;
 
+    let whereClause = `status != 'cancelled'`;
     const replacements = {};
-    const orClauses = [];
 
     const addrNormExpr  = `LOWER(REGEXP_REPLACE(TRIM(delivery_address), '\\s+', ' ', 'g'))`;
     const phoneNormExpr = `LOWER(TRIM(COALESCE(NULLIF(TRIM(customer_phone),''), '')))`;
     const nameNormExpr  = `LOWER(TRIM(COALESCE(NULLIF(NULLIF(TRIM(customer_name),''),'ลูกค้าหน้าร้าน'), '')))`;
 
-    if (phone) {
-      orClauses.push(`${phoneNormExpr} = :phoneKey`);
-      replacements.phoneKey = phone.toLowerCase().trim();
-    }
     if (address) {
-      orClauses.push(`${addrNormExpr} = :addrKey`);
+      whereClause += ` AND ${addrNormExpr} = :addrKey`;
       replacements.addrKey = address.toLowerCase().replace(/\s+/g, ' ').trim();
     }
+    if (phone) {
+      whereClause += ` AND ${phoneNormExpr} = :phoneKey`;
+      replacements.phoneKey = phone.toLowerCase().trim();
+    }
     if (name) {
-      orClauses.push(`${nameNormExpr} = :nameKey`);
+      whereClause += ` AND ${nameNormExpr} = :nameKey`;
       replacements.nameKey = name.toLowerCase().replace(/\s+/g, ' ').trim();
     }
-
-    let whereClause = `status != 'cancelled'`;
-    if (orClauses.length) whereClause += ` AND (${orClauses.join(' OR ')})`;
 
     const rows = await seq.query(
       `SELECT o.id, o.order_number AS "orderNumber", o.note, o.qty, o.total,
