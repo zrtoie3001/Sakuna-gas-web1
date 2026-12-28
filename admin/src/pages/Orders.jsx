@@ -91,6 +91,8 @@ function MapPinModal({ customerPhone, customerAddress, savedLoc: initLoc, onClos
   const [searchRes, setSearchRes] = useState([]);
   const [searching, setSearching] = useState(false);
   const searchTimer = useRef(null);
+  const [nearbySuggestions, setNearbySuggestions] = useState([]);
+  const [dismissedNearby, setDismissedNearby] = useState(false);
 
   function placePinMarker(map, lat, lng, label) {
     if (pinMarkerRef.current) pinMarkerRef.current.remove();
@@ -151,6 +153,14 @@ function MapPinModal({ customerPhone, customerAddress, savedLoc: initLoc, onClos
     });
     return () => { if (mapObjRef.current) { mapObjRef.current.remove(); mapObjRef.current = null; } };
   }, []);
+
+  // Fetch nearby pinned locations with similar address
+  useEffect(() => {
+    if (!customerAddress || initLoc) return; // ถ้ามีพิกัดอยู่แล้วไม่ต้องแนะนำ
+    api.get(`/api/v1/customers/location/nearby?address=${encodeURIComponent(customerAddress)}`)
+      .then(r => { if (r.data?.length) setNearbySuggestions(r.data); })
+      .catch(() => {});
+  }, [customerAddress]);
 
   function goToGps() {
     if (gpsMarkerRef.current) { const p = gpsMarkerRef.current.getLatLng(); mapObjRef.current?.setView([p.lat, p.lng], 17); return; }
@@ -236,6 +246,29 @@ function MapPinModal({ customerPhone, customerAddress, savedLoc: initLoc, onClos
           </div>
         )}
       </div>
+
+      {/* Nearby suggestions */}
+      {!dismissedNearby && nearbySuggestions.length > 0 && (
+        <div style={{ background: "#FEF3C7", padding: "8px 12px", flexShrink: 0, borderBottom: "1px solid #FCD34D" }}>
+          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 6 }}>
+            <span style={{ fontSize: 12, fontWeight: 800, color: "#92400E" }}>💡 เคยปักหมุดที่อยู่ใกล้เคียงไว้แล้ว ใช้พิกัดเดิมได้เลย</span>
+            <button onClick={() => setDismissedNearby(true)} style={{ background: "none", border: "none", color: "#92400E", fontSize: 16, cursor: "pointer", lineHeight: 1, padding: 0 }}>✕</button>
+          </div>
+          <div style={{ display: "flex", flexDirection: "column", gap: 4 }}>
+            {nearbySuggestions.map((s, i) => (
+              <button key={i} onClick={() => {
+                if (mapObjRef.current) {
+                  mapObjRef.current.setView([Number(s.latitude), Number(s.longitude)], 17);
+                  placePinMarker(mapObjRef.current, Number(s.latitude), Number(s.longitude), s.customerAddress || "📍 พิกัดเดิม");
+                }
+                setDismissedNearby(true);
+              }} style={{ background: "#FFF", border: "1.5px solid #FCD34D", borderRadius: 8, padding: "6px 10px", textAlign: "left", cursor: "pointer", fontSize: 12, color: "#1F2937", fontWeight: 700 }}>
+                📍 {s.customerAddress}{s.customerPhone ? ` · ${s.customerPhone}` : ""}
+              </button>
+            ))}
+          </div>
+        </div>
+      )}
 
       {/* Map */}
       <div style={{ position: "relative", flex: 1 }}>

@@ -411,4 +411,39 @@ async function updateContactFromOrder(req, res) {
   } catch (e) { res.status(500).json({ error: e.message }); }
 }
 
-module.exports = { getOrCreateCustomer, addAddress, getAddresses, listCustomers, getCustomerOrders, getCustomerOrdersByPhone, updateCustomerContact, updateContactFromOrder, deleteCustomer, getCustomerNote, upsertCustomerNote, getLocationByContact, saveLocation, updateLocation, deleteLocation, todayDeliveryLocations };
+// Find nearby pinned locations with similar address text
+async function nearbyLocations(req, res) {
+  try {
+    const { address } = req.query;
+    if (!address || address.trim().length < 4) return res.json([]);
+
+    const { sequelize: seq } = require("../config/database");
+    const { QueryTypes } = require("sequelize");
+
+    // Extract meaningful words (length >= 3, skip short room/floor tokens)
+    const skipWords = new Set(["ห้อง","ชั้น","เลขที่","ตึก","อาคาร","ซอย","ถนน","แขวง","เขต","กทม","กรุงเทพ","และ","หรือ","the","at"]);
+    const words = address.split(/[\s,/\-]+/)
+      .map(w => w.replace(/[^฀-๿a-zA-Z0-9]/g, "").trim())
+      .filter(w => w.length >= 3 && !/^\d+$/.test(w) && !skipWords.has(w));
+
+    if (!words.length) return res.json([]);
+
+    // Build similarity conditions — address contains any meaningful word
+    const conditions = words.map((_, i) => `customer_address ILIKE :w${i}`).join(" OR ");
+    const replacements = {};
+    words.forEach((w, i) => { replacements[`w${i}`] = `%${w}%`; });
+
+    const rows = await seq.query(
+      `SELECT DISTINCT ON (customer_address) id, customer_address AS "customerAddress",
+        customer_phone AS "customerPhone", latitude, longitude, location_name AS "locationName"
+       FROM customer_locations
+       WHERE customer_address IS NOT NULL AND customer_address != :addr AND (${conditions})
+       ORDER BY customer_address, updated_at DESC
+       LIMIT 5`,
+      { replacements: { ...replacements, addr: address.trim() }, type: QueryTypes.SELECT }
+    );
+    res.json(rows);
+  } catch (e) { res.status(500).json({ error: e.message }); }
+}
+
+module.exports = { getOrCreateCustomer, addAddress, getAddresses, listCustomers, getCustomerOrders, getCustomerOrdersByPhone, updateCustomerContact, updateContactFromOrder, deleteCustomer, getCustomerNote, upsertCustomerNote, getLocationByContact, saveLocation, updateLocation, deleteLocation, todayDeliveryLocations, nearbyLocations };

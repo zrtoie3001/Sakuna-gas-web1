@@ -20,6 +20,7 @@ router.get("/:id/orders", requireAuth, requireRole("admin"), ah(ctrl.getCustomer
 
 // Location endpoints — auth optional so drivers can use
 router.get("/location/by-contact",  requireAuth, ah(ctrl.getLocationByContact));
+router.get("/location/nearby",      requireAuth, ah(ctrl.nearbyLocations));
 router.post("/location/save",        requireAuth, ah(ctrl.saveLocation));
 router.put("/location/:locId",       requireAuth, ah(ctrl.updateLocation));
 router.delete("/location/:locId",    requireAuth, requireRole("admin"), ah(ctrl.deleteLocation));
