@@ -126,19 +126,24 @@ router.get("/customer-history", requireAuth, async (req, res) => {
     // Never use "ลูกค้าหน้าร้าน" as a name filter — it mixes all walk-in customers
     const cleanName = (name && name !== "ลูกค้าหน้าร้าน") ? name : null;
 
-    let whereSql, replacements;
+    // Use ALL available identifiers with AND for precise matching
+    const clauses = [];
+    const replacements = {};
     if (phone) {
-      whereSql = `customer_phone = :phone`;
-      replacements = { phone };
-    } else if (address) {
-      whereSql = `LOWER(REGEXP_REPLACE(TRIM(delivery_address),'\\s+',' ','g')) = LOWER(REGEXP_REPLACE(TRIM(:address),'\\s+',' ','g'))`;
-      replacements = { address };
-    } else if (cleanName) {
-      whereSql = `customer_name ILIKE :name`;
-      replacements = { name: cleanName };
-    } else {
-      return res.json([]);
+      clauses.push(`customer_phone = :phone`);
+      replacements.phone = phone;
     }
+    if (address) {
+      clauses.push(`LOWER(REGEXP_REPLACE(TRIM(delivery_address),'\\s+',' ','g')) = LOWER(REGEXP_REPLACE(TRIM(:address),'\\s+',' ','g'))`);
+      replacements.address = address;
+    }
+    if (cleanName) {
+      clauses.push(`customer_name ILIKE :name`);
+      replacements.name = cleanName;
+    }
+    if (!clauses.length) return res.json([]);
+    const whereSql = clauses.join(" AND ");
+
     // Load hidden keys for this customer
     const hiddenWhere = phone ? { customerPhone: phone } : cleanName ? { customerName: cleanName } : {};
     const hiddenRows = await CustomerHistoryHidden.findAll({ where: hiddenWhere, attributes: ["historyKey"] });
