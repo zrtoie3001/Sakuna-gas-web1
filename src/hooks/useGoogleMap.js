@@ -9,7 +9,7 @@ function loadMapsScript(apiKey) {
     if (existing) { existing.addEventListener("load", resolve); return; }
     const script = document.createElement("script");
     script.id = "gmap-script";
-    script.src = `https://maps.googleapis.com/maps/api/js?key=${apiKey}&libraries=places&language=th&region=TH`;
+    script.src = `https://maps.googleapis.com/maps/api/js?key=${apiKey}&libraries=places,marker&language=th&region=TH&loading=async&v=weekly`;
     script.async = true;
     script.defer = true;
     script.onload = resolve;
@@ -138,8 +138,24 @@ export function useGoogleMap({ onLocationSelect, apiZones }) {
         // คลิกแผนที่
         map.addListener("click", (e) => placeMarker(e.latLng));
 
-        // Places Autocomplete search
-        if (searchInputRef.current && window.google.maps.places) {
+        // Places search using PlaceAutocompleteElement (Places API New)
+        if (searchInputRef.current && window.google.maps.places?.PlaceAutocompleteElement) {
+          const placeAuto = new window.google.maps.places.PlaceAutocompleteElement({
+            componentRestrictions: { country: "th" },
+          });
+          placeAuto.style.cssText = "width:100%;border:none;outline:none;background:transparent;font-size:16px;";
+          searchInputRef.current.innerHTML = "";
+          searchInputRef.current.appendChild(placeAuto);
+          placeAuto.addEventListener("gmp-placeselect", async (e) => {
+            const place = e.placePrediction.toPlace();
+            await place.fetchFields({ fields: ["location", "formattedAddress"] });
+            if (!place.location) return;
+            const latLng = new window.google.maps.LatLng(place.location.lat(), place.location.lng());
+            map.setCenter(latLng);
+            map.setZoom(17);
+            placeMarker(latLng);
+          });
+        } else if (searchInputRef.current && window.google.maps.places?.Autocomplete) {
           const autocomplete = new window.google.maps.places.Autocomplete(searchInputRef.current, {
             componentRestrictions: { country: "th" },
             fields: ["geometry", "formatted_address"],

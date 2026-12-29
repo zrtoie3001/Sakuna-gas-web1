@@ -29,19 +29,14 @@ export default function MapPicker({ onLocationSelect, locationData, apiZones }) 
       </p>
 
       {/* Search box */}
-      <div style={{ marginBottom: 8, position: "relative" }}>
-        <span style={{ position: "absolute", left: 10, top: "50%", transform: "translateY(-50%)", fontSize: 14 }}>🔍</span>
-        <input
-          ref={searchInputRef}
-          type="text"
-          placeholder="พิมพ์ชื่อสถานที่หรือที่อยู่..."
-          style={{
-            width: "100%", padding: "9px 12px 9px 32px", borderRadius: 10,
-            border: "2px solid #CBD5E1", fontSize: 13, boxSizing: "border-box",
-            outline: "none",
-          }}
-        />
-      </div>
+      <div
+        ref={searchInputRef}
+        style={{
+          marginBottom: 8, width: "100%", borderRadius: 10,
+          border: "2px solid #CBD5E1", fontSize: 13, boxSizing: "border-box",
+          padding: "4px 8px", minHeight: 38, display: "flex", alignItems: "center",
+        }}
+      />
 
       {/* Map box */}
       <div style={{ position: "relative", borderRadius: 16, overflow: "hidden",
