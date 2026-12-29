@@ -147,7 +147,7 @@ export function useGoogleMap({ onLocationSelect, apiZones }) {
           searchInputRef.current.innerHTML = "";
           searchInputRef.current.appendChild(placeAuto);
           placeAuto.addEventListener("gmp-placeselect", async (e) => {
-            const place = e.placePrediction.toPlace();
+            const place = e.place;
             await place.fetchFields({ fields: ["location", "formattedAddress"] });
             if (!place.location) return;
             const latLng = new window.google.maps.LatLng(place.location.lat(), place.location.lng());
