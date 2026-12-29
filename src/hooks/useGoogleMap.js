@@ -139,35 +139,33 @@ export function useGoogleMap({ onLocationSelect, apiZones }) {
         map.addListener("click", (e) => placeMarker(e.latLng));
 
         // Places search using PlaceAutocompleteElement (Places API New)
-        if (searchInputRef.current && window.google.maps.places?.PlaceAutocompleteElement) {
-          const placeAuto = new window.google.maps.places.PlaceAutocompleteElement({
-            componentRestrictions: { country: "th" },
-          });
-          placeAuto.style.cssText = "width:100%;border:none;outline:none;background:transparent;font-size:16px;";
-          searchInputRef.current.innerHTML = "";
-          searchInputRef.current.appendChild(placeAuto);
-          placeAuto.addEventListener("gmp-placeselect", async (e) => {
-            const place = e.place;
-            await place.fetchFields({ fields: ["location", "formattedAddress"] });
-            if (!place.location) return;
-            const latLng = new window.google.maps.LatLng(place.location.lat(), place.location.lng());
-            map.setCenter(latLng);
-            map.setZoom(17);
-            placeMarker(latLng);
-          });
-        } else if (searchInputRef.current && window.google.maps.places?.Autocomplete) {
-          const autocomplete = new window.google.maps.places.Autocomplete(searchInputRef.current, {
-            componentRestrictions: { country: "th" },
-            fields: ["geometry", "formatted_address"],
-          });
-          autocomplete.bindTo("bounds", map);
-          autocomplete.addListener("place_changed", () => {
-            const place = autocomplete.getPlace();
-            if (!place.geometry?.location) return;
-            map.setCenter(place.geometry.location);
-            map.setZoom(17);
-            placeMarker(place.geometry.location);
-          });
+        if (searchInputRef.current) {
+          window.google.maps.importLibrary("places").then((places) => {
+            if (!searchInputRef.current) return;
+            const placeAuto = new places.PlaceAutocompleteElement({
+              componentRestrictions: { country: "th" },
+            });
+            placeAuto.style.cssText = "width:100%;font-size:14px;";
+            searchInputRef.current.innerHTML = "";
+            searchInputRef.current.appendChild(placeAuto);
+
+            const handleSelect = async (e) => {
+              const place = e.place || e.placePrediction?.toPlace?.();
+              if (!place) return;
+              await place.fetchFields({ fields: ["location", "formattedAddress"] });
+              const loc = place.location;
+              if (!loc) return;
+              const latLng = typeof loc.lat === "function"
+                ? loc
+                : new window.google.maps.LatLng(loc.lat, loc.lng);
+              map.setCenter(latLng);
+              map.setZoom(17);
+              placeMarker(latLng);
+            };
+
+            placeAuto.addEventListener("gmp-placeselect", handleSelect);
+            placeAuto.addEventListener("gmp-select", handleSelect);
+          }).catch(() => {});
         }
 
         // ลอง GPS ปักหมุดอัตโนมัติ
