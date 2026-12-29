@@ -11,16 +11,22 @@ function getClient() {
   return google.sheets({ version: "v4", auth });
 }
 
-async function ensureHeader(sheets) {
+function monthSheetName(date) {
+  const d = date || new Date();
+  return d.toLocaleDateString("th-TH", { month: "short", year: "numeric", timeZone: "Asia/Bangkok" });
+}
+
+async function ensureHeader(sheets, sheetName) {
+  await ensureSheet(sheets, sheetName);
   const res = await sheets.spreadsheets.values.get({
     spreadsheetId: SHEET_ID,
-    range: "Sheet1!A1:O1",
+    range: `'${sheetName}'!A1:O1`,
   });
   const row = res.data.values?.[0];
   if (!row || row[0] !== "วันที่" || row[14] !== "คนส่ง") {
     await sheets.spreadsheets.values.update({
       spreadsheetId: SHEET_ID,
-      range: "Sheet1!A1",
+      range: `'${sheetName}'!A1`,
       valueInputOption: "RAW",
       requestBody: {
         values: [["วันที่", "เวลา", "เลขออเดอร์", "ลูกค้า", "เบอร์โทร", "ยี่ห้อ", "สินค้า", "จำนวน", "ยอดรวม", "ชำระ", "สถานะ", "ที่อยู่", "ช่องทาง", "พนักงาน", "คนส่ง"]],
@@ -41,8 +47,9 @@ async function appendOrder(order, walkinNoteOverride) {
   if (!SHEET_ID || !process.env.GOOGLE_SERVICE_ACCOUNT_JSON) return;
   try {
     const sheets = getClient();
-    await ensureHeader(sheets);
     const now = new Date(order.createdAt || new Date());
+    const sheetName = monthSheetName(now);
+    await ensureHeader(sheets, sheetName);
     const dateStr = now.toLocaleDateString("th-TH", { dateStyle: "short", timeZone: "Asia/Bangkok" });
     const timeStr = now.toLocaleTimeString("th-TH", { timeStyle: "short", timeZone: "Asia/Bangkok" });
     const payLabel = order.paymentMethod === "cash" ? "เงินสด" : order.paymentMethod === "cod" ? "เก็บปลายทาง" : "QR โอน";
@@ -77,7 +84,7 @@ async function appendOrder(order, walkinNoteOverride) {
 
     await sheets.spreadsheets.values.append({
       spreadsheetId: SHEET_ID,
-      range: "Sheet1!A:O",
+      range: `'${sheetName}'!A:O`,
       valueInputOption: "RAW",
       insertDataOption: "INSERT_ROWS",
       requestBody: { values: rows },
@@ -87,28 +94,37 @@ async function appendOrder(order, walkinNoteOverride) {
   }
 }
 
+async function findOrderInSheets(sheets, orderNumber) {
+  const now = new Date();
+  const prev = new Date(now.getFullYear(), now.getMonth() - 1, 1);
+  for (const sheetName of [monthSheetName(now), monthSheetName(prev), "Sheet1"]) {
+    try {
+      const res = await sheets.spreadsheets.values.get({ spreadsheetId: SHEET_ID, range: `'${sheetName}'!C:C` });
+      const rows = res.data.values || [];
+      const rowIndex = rows.findIndex(r => r[0] === orderNumber);
+      if (rowIndex >= 0) return { sheetName, rowIndex };
+    } catch {}
+  }
+  return null;
+}
+
 async function updateOrderStatus(order) {
   if (!SHEET_ID || !process.env.GOOGLE_SERVICE_ACCOUNT_JSON) return;
   try {
     const sheets = getClient();
-    const res = await sheets.spreadsheets.values.get({
-      spreadsheetId: SHEET_ID,
-      range: "Sheet1!C:C",
-    });
-    const rows = res.data.values || [];
-    const rowIndex = rows.findIndex(r => r[0] === order.orderNumber);
-    if (rowIndex < 0) return;
+    const found = await findOrderInSheets(sheets, order.orderNumber);
+    if (!found) return;
+    const { sheetName, rowIndex } = found;
     const sheetRow = rowIndex + 1;
     const label = STATUS_LABEL[order.status] || order.status;
     const driverName = order.driver?.name || "";
-    // Update status (K) and driver name (O) together
     await sheets.spreadsheets.values.batchUpdate({
       spreadsheetId: SHEET_ID,
       requestBody: {
         valueInputOption: "RAW",
         data: [
-          { range: `Sheet1!K${sheetRow}`, values: [[label]] },
-          { range: `Sheet1!O${sheetRow}`, values: [[driverName]] },
+          { range: `'${sheetName}'!K${sheetRow}`, values: [[label]] },
+          { range: `'${sheetName}'!O${sheetRow}`, values: [[driverName]] },
         ],
       },
     });
@@ -216,21 +232,21 @@ async function deleteOrderFromSheet(orderNumber) {
   if (!SHEET_ID || !process.env.GOOGLE_SERVICE_ACCOUNT_JSON) return;
   try {
     const sheets = getClient();
-    const res = await sheets.spreadsheets.values.get({ spreadsheetId: SHEET_ID, range: "Sheet1!C:C" });
+    const found = await findOrderInSheets(sheets, orderNumber);
+    if (!found) return;
+    const { sheetName } = found;
+
+    const res = await sheets.spreadsheets.values.get({ spreadsheetId: SHEET_ID, range: `'${sheetName}'!C:C` });
     const rows = res.data.values || [];
-    // collect all row indexes matching orderNumber (1-indexed, +1 for header)
     const sheetIds = rows.reduce((acc, r, i) => { if (r[0] === orderNumber) acc.push(i + 1); return acc; }, []);
     if (!sheetIds.length) return;
 
     const meta = await sheets.spreadsheets.get({ spreadsheetId: SHEET_ID });
-    const sheet = meta.data.sheets.find(s => s.properties.title === "Sheet1");
+    const sheet = meta.data.sheets.find(s => s.properties.title === sheetName);
     const sheetId = sheet?.properties?.sheetId ?? 0;
 
-    // delete from bottom to top so row indexes stay valid
     const requests = sheetIds.reverse().map(rowIdx => ({
-      deleteDimension: {
-        range: { sheetId, dimension: "ROWS", startIndex: rowIdx - 1, endIndex: rowIdx },
-      },
+      deleteDimension: { range: { sheetId, dimension: "ROWS", startIndex: rowIdx - 1, endIndex: rowIdx } },
     }));
     await sheets.spreadsheets.batchUpdate({ spreadsheetId: SHEET_ID, requestBody: { requests } });
   } catch (e) {
