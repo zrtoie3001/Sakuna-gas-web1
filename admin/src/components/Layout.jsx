@@ -74,6 +74,8 @@ const NAV = [
   { to: "/stock",     icon: "📦", label: "สต็อก" },
   { to: "/debts",     icon: "💸", label: "ค้างเงิน/ถัง" },
   { to: "/expenses",  icon: "🧾", label: "เบิกเงิน" },
+  { to: "/damaged-tanks", icon: "🔧", label: "ถังเสีย" },
+  { to: "/maintenance-costs", icon: "💰", label: "ต้นทุนอื่นๆ" },
   { to: "/cash",      icon: "💵", label: "เงินสด" },
   { to: "/finance",   icon: "💼", label: "การเงิน",      roles: ["finance"] },
   { to: "/reminders", icon: "🔔", label: "แจ้งเตือน" },

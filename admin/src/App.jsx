@@ -11,6 +11,8 @@ import Customers from "./pages/Customers.jsx";
 import Reports from "./pages/Reports.jsx";
 import Stock from "./pages/Stock.jsx";
 import CustomerRefills from "./pages/CustomerRefills.jsx";
+import DamagedTanks from "./pages/DamagedTanks.jsx";
+import MaintenanceCosts from "./pages/MaintenanceCosts.jsx";
 import Settings from "./pages/Settings.jsx";
 import Debts from "./pages/Debts.jsx";
 import Expenses from "./pages/Expenses.jsx";
@@ -120,6 +122,8 @@ export default function App() {
           <Route path="customer-refills" element={<RouteErrorBoundary><CustomerRefills /></RouteErrorBoundary>} />
           <Route path="debts"     element={<RouteErrorBoundary><Debts /></RouteErrorBoundary>} />
           <Route path="expenses"  element={<RouteErrorBoundary><Expenses /></RouteErrorBoundary>} />
+          <Route path="damaged-tanks" element={<RouteErrorBoundary><DamagedTanks /></RouteErrorBoundary>} />
+          <Route path="maintenance-costs" element={<RouteErrorBoundary><MaintenanceCosts /></RouteErrorBoundary>} />
           <Route path="cash"      element={<RouteErrorBoundary><CashBalance /></RouteErrorBoundary>} />
           <Route path="finance"   element={<RouteErrorBoundary><Finance /></RouteErrorBoundary>} />
           <Route path="settings"  element={<RouteErrorBoundary><Settings /></RouteErrorBoundary>} />
