@@ -9,7 +9,7 @@ function loadMapsScript(apiKey) {
     if (existing) { existing.addEventListener("load", resolve); return; }
     const script = document.createElement("script");
     script.id = "gmap-script";
-    script.src = `https://maps.googleapis.com/maps/api/js?key=${apiKey}&libraries=places,marker&language=th&region=TH&loading=async&v=weekly`;
+    script.src = `https://maps.googleapis.com/maps/api/js?key=${apiKey}&libraries=places,marker&language=th&region=TH&v=weekly`;
     script.async = true;
     script.defer = true;
     script.onload = resolve;
