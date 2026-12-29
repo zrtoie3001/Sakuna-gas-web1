@@ -574,9 +574,12 @@ export default function App() {
                 {/* Brand selection */}
                 {!selBrand ? (
                   <div>
-                    <div style={{ fontSize: 15, fontWeight: 800, color: NAVY, marginBottom: 12 }}>🏷 เลือกยี่ห้อแก๊ส</div>
+                    <div style={{ fontSize: 15, fontWeight: 800, color: NAVY, marginBottom: 8 }}>🏷 เลือกยี่ห้อแก๊ส</div>
+                    <div style={{ background: "#FFF7ED", border: "1.5px solid #FB923C", borderRadius: 10, padding: "8px 12px", marginBottom: 12, fontSize: 12, color: "#9A3412", lineHeight: 1.6 }}>
+                      ⚠️ <strong>กรุณาตรวจสอบยี่ห้อถังให้ถูกต้องก่อนสั่ง</strong><br/>ไม่สามารถเปลี่ยนถังแก๊สต่างยี่ห้อกันได้
+                    </div>
                     <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 12 }}>
-                      {brands.map(b => (
+                      {brands.filter(b => b.name !== "ยูนิค").map(b => (
                         <div key={b.id} onClick={() => setSelBrand(b.id)} style={{
                           background: WHITE, border: "2px solid #E5E7EB",
                           borderRadius: 14, padding: "16px 12px", cursor: "pointer",
@@ -584,7 +587,7 @@ export default function App() {
                           boxShadow: "0 1px 3px rgba(0,0,0,.05)", transition: "all .15s",
                         }}>
                           <BrandImage brand={b} size={60}/>
-                          <div style={{ fontSize: 15, fontWeight: 800, color: NAVY }}>{b.name}</div>
+                          <div style={{ fontSize: 15, fontWeight: 800, color: NAVY }}>{b.name === "สยาม" ? "สยาม / ยูนิค" : b.name}</div>
                         </div>
                       ))}
                     </div>
