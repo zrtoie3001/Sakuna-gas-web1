@@ -55,8 +55,6 @@ app.use("/api/v1/expenses",  require("./src/routes/expenses"));
 app.use("/api/v1/payroll",    require("./src/routes/payroll"));
 app.use("/api/v1/cash-float", require("./src/routes/cashFloat"));
 app.use("/api/v1/customer-refills", require("./src/routes/customerRefills"));
-app.use("/api/v1/damaged-tanks",   require("./src/routes/damagedTanks"));
-app.use("/api/v1/maintenance-costs", require("./src/routes/maintenanceCosts"));
 
 // ── Health ────────────────────────────────────────────────────────────────────
 app.get("/health", (_req, res) => res.json({ status: "ok", ts: new Date() }));
@@ -275,38 +273,6 @@ const PORT = process.env.PORT || 3001;
         AND o.is_paid = false
         AND o.parent_order_id IS NULL
         AND NOT EXISTS (SELECT 1 FROM debts d WHERE d.order_id = o.id);
-    `).catch(() => {});
-    // ── Damaged tanks & maintenance costs ────────────────────────────────────
-    await sequelize.query(`
-      CREATE TABLE IF NOT EXISTS damaged_tanks (
-        id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
-        brand_name VARCHAR(100),
-        weight_kg DECIMAL(5,1),
-        tank_number VARCHAR(50),
-        issue TEXT,
-        repair TEXT,
-        status VARCHAR(20) DEFAULT 'waiting',
-        note TEXT,
-        reported_at TIMESTAMPTZ DEFAULT NOW(),
-        created_at TIMESTAMPTZ DEFAULT NOW(),
-        updated_at TIMESTAMPTZ DEFAULT NOW()
-      );
-    `).catch(() => {});
-    await sequelize.query(`
-      CREATE TABLE IF NOT EXISTS maintenance_costs (
-        id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
-        category VARCHAR(50),
-        description TEXT,
-        qty DECIMAL(10,2) DEFAULT 1,
-        unit VARCHAR(20),
-        unit_price DECIMAL(10,2) DEFAULT 0,
-        total DECIMAL(10,2) DEFAULT 0,
-        stock_qty DECIMAL(10,2) DEFAULT 0,
-        note TEXT,
-        cost_date DATE,
-        created_at TIMESTAMPTZ DEFAULT NOW(),
-        updated_at TIMESTAMPTZ DEFAULT NOW()
-      );
     `).catch(() => {});
     logger.info("Migrations done");
 

@@ -345,33 +345,6 @@ const CustomerHistoryHidden = sequelize.define("CustomerHistoryHidden", {
   historyKey:    { type: DataTypes.STRING(255), allowNull: false },
 }, { tableName: "customer_history_hidden", underscored: true });
 
-// ── DamagedTank ───────────────────────────────────────────────────────────────
-const DamagedTank = sequelize.define("DamagedTank", {
-  id:         { type: DataTypes.UUID, defaultValue: DataTypes.UUIDV4, primaryKey: true },
-  brandName:  { type: DataTypes.STRING(100) },
-  weightKg:   { type: DataTypes.DECIMAL(5,1) },
-  tankNumber: { type: DataTypes.STRING(50) },
-  issue:      { type: DataTypes.TEXT },      // ปัญหา/เสียตรงไหน
-  repair:     { type: DataTypes.TEXT },      // ซ่อมอะไร
-  status:     { type: DataTypes.STRING(20), defaultValue: "waiting" }, // waiting | sent | repaired
-  note:       { type: DataTypes.TEXT },
-  reportedAt: { type: DataTypes.DATE, defaultValue: DataTypes.NOW },
-}, { tableName: "damaged_tanks", underscored: true });
-
-// ── MaintenanceCost ───────────────────────────────────────────────────────────
-const MaintenanceCost = sequelize.define("MaintenanceCost", {
-  id:          { type: DataTypes.UUID, defaultValue: DataTypes.UUIDV4, primaryKey: true },
-  category:    { type: DataTypes.STRING(50) }, // oil | parts | detergent | sponge | other
-  description: { type: DataTypes.TEXT },
-  qty:         { type: DataTypes.DECIMAL(10,2), defaultValue: 1 },
-  unit:        { type: DataTypes.STRING(20) },  // ลิตร, ชิ้น, แพ็ค, ...
-  unitPrice:   { type: DataTypes.DECIMAL(10,2), defaultValue: 0 },
-  total:       { type: DataTypes.DECIMAL(10,2), defaultValue: 0 },
-  stockQty:    { type: DataTypes.DECIMAL(10,2), defaultValue: 0 }, // คงเหลือในสต็อก
-  note:        { type: DataTypes.TEXT },
-  costDate:    { type: DataTypes.DATEONLY },
-}, { tableName: "maintenance_costs", underscored: true });
-
 module.exports = {
   sequelize,
   CustomerHistoryHidden,
@@ -397,6 +370,4 @@ module.exports = {
   Expense,
   CashFloat,
   CustomerLocation,
-  DamagedTank,
-  MaintenanceCost,
 };
