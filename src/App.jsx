@@ -761,8 +761,8 @@ export default function App() {
               {cart.length > 0 && (
                 <button onClick={() => setStep(3)} style={{
                   flex: 2, padding: 14, borderRadius: 12, border: "none",
-                  background: `linear-gradient(135deg,${NAVY},${NAVY2})`, color: WHITE,
-                  fontWeight: 800, fontSize: 14, cursor: "pointer", boxShadow: "0 4px 16px rgba(26,43,107,.3)" }}>
+                  background: `linear-gradient(135deg,${ORANGE},${ORANGE2})`, color: WHITE,
+                  fontWeight: 800, fontSize: 14, cursor: "pointer", boxShadow: "0 4px 16px rgba(244,123,32,.3)" }}>
                   ตรวจสอบออเดอร์ ({cart.length} รายการ) →
                 </button>
               )}
