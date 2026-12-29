@@ -88,22 +88,18 @@ async function handleEvent(event) {
     const lineUserId = event.source.userId;
     const imageUrl = `https://api-data.line.me/v2/bot/message/${event.message.id}/content`;
     const customer = await Customer.findOne({ where: { lineUserId }, attributes: ["id", "name"] }).catch(() => null);
-    await notifyAdminSlipReceived(lineUserId, imageUrl, customer?.name).catch(() => {});
-    // Send payment acknowledgment after receiving slip
+    let latestQrOrder = null;
     if (customer) {
-      const latestOrder = await Order.findOne({
+      latestQrOrder = await Order.findOne({
         where: { customerId: customer.id, paymentMethod: "qr" },
         include: [{ model: Product, as: "product" }],
         order: [["created_at", "DESC"]],
       }).catch(() => null);
-      if (latestOrder) {
-        sendPaymentReceivedToCustomer(lineUserId, latestOrder).catch(() => {});
-      }
     }
-    return client.replyMessage({
-      replyToken: event.replyToken,
-      messages: [{ type: "text", text: "ได้รับสลิปแล้วค่ะ ทางร้านจะตรวจสอบและยืนยันการชำระเงินให้นะคะ 🙏" }],
-    });
+    if (latestQrOrder) {
+      await notifyAdminSlipReceived(lineUserId, imageUrl, customer?.name).catch(() => {});
+      sendPaymentReceivedToCustomer(lineUserId, latestQrOrder).catch(() => {});
+    }
   }
 
   if (event.type !== "message" || event.message.type !== "text") return;
