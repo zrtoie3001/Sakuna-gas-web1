@@ -594,11 +594,12 @@ export default function App() {
                   </div>
                 ) : (
                   <div>
-                    <div style={{ display: "flex", alignItems: "center", marginBottom: 12, gap: 8 }}>
+                    <div style={{ display: "flex", alignItems: "center", marginBottom: 8, gap: 8 }}>
                       <button onClick={() => { setSelBrand(null); setSelProduct(null); setSelQty(1); }}
                         style={{ background: "none", border: "none", fontSize: 20, cursor: "pointer", color: NAVY }}>←</button>
                       <div style={{ fontSize: 15, fontWeight: 800, color: NAVY }}>🛢 เลือกขนาด · {currentBrandObj?.name}</div>
                     </div>
+                    <div style={{ fontSize: 11, color: GRAY, marginBottom: 10 }}>* ราคานี้ยังไม่รวมส่วนลด</div>
                     <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
                       {products.map(p => (
                         <div key={p.id} onClick={() => { setSelProduct(p.id); setSelQty(1); }} style={{
