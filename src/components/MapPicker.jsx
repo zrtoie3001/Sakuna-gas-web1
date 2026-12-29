@@ -1,3 +1,4 @@
+import { useRef } from "react";
 import { useGoogleMap } from "../hooks/useGoogleMap.js";
 import { ZONES } from "../config.js";
 
@@ -7,7 +8,8 @@ const WHITE  = "#FFFFFF";
 const GRAY   = "#6B7280";
 
 export default function MapPicker({ onLocationSelect, locationData, apiZones }) {
-  const { mapRef, loading, error, locData } = useGoogleMap({ onLocationSelect, apiZones });
+  const searchBoxRef = useRef(null);
+  const { mapRef, loading, error, locData, searchInputRef } = useGoogleMap({ onLocationSelect, apiZones });
   const loc = locationData || locData;
 
   // Zone color — support both static (A/B) and dynamic zones
@@ -22,9 +24,24 @@ export default function MapPicker({ onLocationSelect, locationData, apiZones }) 
       <p style={{ fontSize: 13, fontWeight: 600, color: NAVY, marginBottom: 4 }}>
         📍 แตะแผนที่เพื่อปักหมุดตำแหน่งจัดส่ง
       </p>
-      <p style={{ fontSize: 11, color: GRAY, marginBottom: 10 }}>
-        หรือกด "ใช้ตำแหน่งปัจจุบัน" เพื่อให้ระบบปักหมุดอัตโนมัติ
+      <p style={{ fontSize: 11, color: GRAY, marginBottom: 8 }}>
+        หรือพิมพ์ค้นหาสถานที่ / กด "ใช้ตำแหน่งปัจจุบัน" เพื่อปักหมุดอัตโนมัติ
       </p>
+
+      {/* Search box */}
+      <div style={{ marginBottom: 8, position: "relative" }}>
+        <span style={{ position: "absolute", left: 10, top: "50%", transform: "translateY(-50%)", fontSize: 14 }}>🔍</span>
+        <input
+          ref={searchInputRef}
+          type="text"
+          placeholder="พิมพ์ชื่อสถานที่หรือที่อยู่..."
+          style={{
+            width: "100%", padding: "9px 12px 9px 32px", borderRadius: 10,
+            border: "2px solid #CBD5E1", fontSize: 13, boxSizing: "border-box",
+            outline: "none",
+          }}
+        />
+      </div>
 
       {/* Map box */}
       <div style={{ position: "relative", borderRadius: 16, overflow: "hidden",

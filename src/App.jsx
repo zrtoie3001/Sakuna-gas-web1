@@ -375,7 +375,6 @@ export default function App() {
 
   function handleNext() {
     if (step < 3) setStep(step + 1);
-    else if (paymentMethod === "qr") setShowPreQR(true); // show QR first, submit after payment
     else submitOrders();
   }
 
@@ -523,8 +522,8 @@ export default function App() {
                 <div style={{ fontSize: 17, fontWeight: 800, color: NAVY, marginBottom: 16 }}>👤 ข้อมูลผู้สั่ง</div>
                 <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
                   <div>
-                    <label style={{ fontSize: 13, fontWeight: 700, color: NAVY, display: "block", marginBottom: 6 }}>ชื่อ-นามสกุล *</label>
-                    <input value={customerName} onChange={e => setCustomerName(e.target.value)} placeholder="เช่น สมชาย ใจดี"
+                    <label style={{ fontSize: 13, fontWeight: 700, color: NAVY, display: "block", marginBottom: 6 }}>ชื่อ / ชื่อร้านค้า *</label>
+                    <input value={customerName} onChange={e => setCustomerName(e.target.value)} placeholder="ชื่อ หรือชื่อร้านค้า"
                       style={{ width: "100%", padding: "12px 14px", borderRadius: 12, border: "2px solid #E5E7EB", fontSize: 14, outline: "none", boxSizing: "border-box" }} />
                   </div>
                   <div>
@@ -535,7 +534,7 @@ export default function App() {
                   <div>
                     <label style={{ fontSize: 13, fontWeight: 700, color: NAVY, display: "block", marginBottom: 6 }}>วิธีชำระเงิน</label>
                     <div style={{ display: "flex", gap: 10 }}>
-                      {[["cash","💵 เงินสด"],["qr","📱 QR Code"]].map(([val,label]) => (
+                      {[["cash","💵 เงินสด"],["qr","📱 โอนเงิน"]].map(([val,label]) => (
                         <div key={val} onClick={() => setPaymentMethod(val)} style={{
                           flex: 1, padding: "12px 0", borderRadius: 12, textAlign: "center",
                           border: `2px solid ${paymentMethod === val ? NAVY : "#E5E7EB"}`,
@@ -543,6 +542,11 @@ export default function App() {
                           fontWeight: 700, fontSize: 14, color: paymentMethod === val ? NAVY : GRAY, cursor: "pointer" }}>{label}</div>
                       ))}
                     </div>
+                    {paymentMethod === "qr" && (
+                      <div style={{ marginTop: 8, background: "#EEF2FF", borderRadius: 10, padding: "10px 12px", fontSize: 12, color: NAVY, lineHeight: 1.6 }}>
+                        📲 ทางร้านจะส่ง QR Code สำหรับชำระเงินผ่าน LINE ให้หลังได้รับออเดอร์นะคะ
+                      </div>
+                    )}
                   </div>
                 </div>
               </div>
@@ -669,7 +673,7 @@ export default function App() {
                     {[
                       ["👤 ชื่อ", customerName],
                       ["📞 เบอร์", customerPhone],
-                      ["💳 ชำระ", paymentMethod === "cash" ? "เงินสด" : "QR Code"],
+                      ["💳 ชำระ", paymentMethod === "cash" ? "เงินสด" : "โอนเงิน (ร้านส่ง QR ผ่าน LINE)"],
                       ["📍 ที่อยู่", locData?.address],
                       ["📏 ระยะ", `~${locData?.distKm?.toFixed(1)} กม.`],
                       note ? ["💬 หมายเหตุ", note] : null,

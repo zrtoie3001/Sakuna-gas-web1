@@ -23,6 +23,7 @@ export function useGoogleMap({ onLocationSelect, apiZones }) {
   const mapObj      = useRef(null);   // google.maps.Map
   const markerRef   = useRef(null);   // google.maps.Marker
   const shopMarker  = useRef(null);   // shop pin
+  const searchInputRef = useRef(null); // search input element
   const apiZonesRef = useRef(apiZones); // always latest apiZones
 
   // keep ref in sync with prop
@@ -137,6 +138,22 @@ export function useGoogleMap({ onLocationSelect, apiZones }) {
         // คลิกแผนที่
         map.addListener("click", (e) => placeMarker(e.latLng));
 
+        // Places Autocomplete search
+        if (searchInputRef.current && window.google.maps.places) {
+          const autocomplete = new window.google.maps.places.Autocomplete(searchInputRef.current, {
+            componentRestrictions: { country: "th" },
+            fields: ["geometry", "formatted_address"],
+          });
+          autocomplete.bindTo("bounds", map);
+          autocomplete.addListener("place_changed", () => {
+            const place = autocomplete.getPlace();
+            if (!place.geometry?.location) return;
+            map.setCenter(place.geometry.location);
+            map.setZoom(17);
+            placeMarker(place.geometry.location);
+          });
+        }
+
         // ลอง GPS ปักหมุดอัตโนมัติ
         if (navigator.geolocation) {
           navigator.geolocation.getCurrentPosition(
@@ -158,5 +175,5 @@ export function useGoogleMap({ onLocationSelect, apiZones }) {
       });
   }, []);
 
-  return { mapRef, loading, error, locData };
+  return { mapRef, loading, error, locData, searchInputRef };
 }

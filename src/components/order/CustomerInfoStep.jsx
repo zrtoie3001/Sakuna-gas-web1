@@ -7,11 +7,11 @@ export default function CustomerInfoStep({ name, phone, note, onChange }) {
       <p style={{ fontSize: 13, fontWeight: 700, color: NAVY, marginBottom: 4 }}>📋 ข้อมูลผู้สั่ง</p>
 
       <div>
-        <label style={{ fontSize: 11, color: GRAY, display: "block", marginBottom: 4 }}>ชื่อผู้สั่ง *</label>
+        <label style={{ fontSize: 11, color: GRAY, display: "block", marginBottom: 4 }}>ชื่อผู้สั่ง / ชื่อร้านค้า *</label>
         <input
           value={name}
           onChange={e => onChange("name", e.target.value)}
-          placeholder="ชื่อ-นามสกุล"
+          placeholder="ชื่อ หรือชื่อร้านค้า"
           style={{
             width: "100%", padding: "10px 12px", borderRadius: 10,
             border: `2px solid ${name ? "#CBD5E1" : "#FCA5A5"}`,
