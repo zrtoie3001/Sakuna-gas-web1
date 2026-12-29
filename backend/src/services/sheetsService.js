@@ -47,11 +47,11 @@ async function appendOrder(order, walkinNoteOverride) {
   if (!SHEET_ID || !process.env.GOOGLE_SERVICE_ACCOUNT_JSON) return;
   try {
     const sheets = getClient();
-    const now = new Date(order.createdAt || new Date());
-    const sheetName = monthSheetName(now);
+    const orderDate = new Date(order.scheduledDate || order.createdAt || new Date());
+    const sheetName = monthSheetName(orderDate);
     await ensureHeader(sheets, sheetName);
-    const dateStr = now.toLocaleDateString("th-TH", { dateStyle: "short", timeZone: "Asia/Bangkok" });
-    const timeStr = now.toLocaleTimeString("th-TH", { timeStyle: "short", timeZone: "Asia/Bangkok" });
+    const dateStr = orderDate.toLocaleDateString("th-TH", { dateStyle: "short", timeZone: "Asia/Bangkok" });
+    const timeStr = new Date(order.createdAt || new Date()).toLocaleTimeString("th-TH", { timeStyle: "short", timeZone: "Asia/Bangkok" });
     const payLabel = order.paymentMethod === "cash" ? "เงินสด" : order.paymentMethod === "cod" ? "เก็บปลายทาง" : "QR โอน";
     const status = STATUS_LABEL[order.status] || order.status || "รอดำเนินการ";
     const addr = order.deliveryAddress || "หน้าร้าน";
@@ -94,10 +94,15 @@ async function appendOrder(order, walkinNoteOverride) {
   }
 }
 
-async function findOrderInSheets(sheets, orderNumber) {
+async function findOrderInSheets(sheets, orderNumber, scheduledDate) {
   const now = new Date();
   const prev = new Date(now.getFullYear(), now.getMonth() - 1, 1);
-  for (const sheetName of [monthSheetName(now), monthSheetName(prev), "Sheet1"]) {
+  const names = [monthSheetName(now), monthSheetName(prev), "Sheet1"];
+  if (scheduledDate) {
+    const s = monthSheetName(new Date(scheduledDate));
+    if (!names.includes(s)) names.unshift(s);
+  }
+  for (const sheetName of names) {
     try {
       const res = await sheets.spreadsheets.values.get({ spreadsheetId: SHEET_ID, range: `'${sheetName}'!C:C` });
       const rows = res.data.values || [];
@@ -112,7 +117,7 @@ async function updateOrderStatus(order) {
   if (!SHEET_ID || !process.env.GOOGLE_SERVICE_ACCOUNT_JSON) return;
   try {
     const sheets = getClient();
-    const found = await findOrderInSheets(sheets, order.orderNumber);
+    const found = await findOrderInSheets(sheets, order.orderNumber, order.scheduledDate);
     if (!found) return;
     const { sheetName, rowIndex } = found;
     const sheetRow = rowIndex + 1;
@@ -232,7 +237,7 @@ async function deleteOrderFromSheet(orderNumber) {
   if (!SHEET_ID || !process.env.GOOGLE_SERVICE_ACCOUNT_JSON) return;
   try {
     const sheets = getClient();
-    const found = await findOrderInSheets(sheets, orderNumber);
+    const found = await findOrderInSheets(sheets, orderNumber, null);
     if (!found) return;
     const { sheetName } = found;
 
