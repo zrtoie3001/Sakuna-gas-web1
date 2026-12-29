@@ -258,9 +258,6 @@ router.post("/:id/payment-confirmed", async (req, res) => {
     });
     if (!order) return res.status(404).json({ error: "Not found" });
     notifyAdminPaymentConfirmed(order).catch(() => {});
-    if (order.customer?.lineUserId) {
-      sendPaymentReceivedToCustomer(order.customer.lineUserId, order).catch(() => {});
-    }
     res.json({ ok: true });
   } catch (e) { res.status(500).json({ error: e.message }); }
 });
